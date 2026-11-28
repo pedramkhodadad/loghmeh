@@ -33,7 +33,7 @@ def restaurant_list(request):
 
     return render(
         request,
-        'restaurants/restaurant_owner_list.html',
+        'restaurants/restaurant_list.html',        # صفحهٔ مشتری (طراحی پدرام)
         {
             'restaurants': restaurants,
             'query': query

@@ -19,7 +19,10 @@
         <a href="{% url 'discounts:discount_list' %}">تخفیف‌ها</a>
     {% endif %}
 
-    {# پدرام بعد از merge لینک سبد خرید و سفارش‌های من را برای مشتری اینجا اضافه می‌کند #}
+    {% if not user.is_authenticated or user.role != 'owner' %}
+        <a href="{% url 'orders:cart' %}">🛒 سبد خرید</a>
+        <a href="{% url 'orders:my_orders' %}">📦 سفارش‌های من</a>
+    {% endif %}
 
     <div class="mr-auto flex items-center gap-4">
         {% if user.is_authenticated %}
