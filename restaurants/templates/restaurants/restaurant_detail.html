@@ -1,145 +1,196 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{ restaurant.name }} | لقمه</title>
 
-{% extends 'restaurants/base.html' %}
+    {% load static %}
+    <link rel="stylesheet" href="{% static 'css/output.css' %}">
+</head>
 
-{% block content %}
+<a href="{% url 'orders:cart' %}"
+   class="fixed bottom-6 left-6 z-50 flex items-center gap-3 bg-green-600 hover:bg-green-700 text-white font-bold px-6 py-4 rounded-2xl shadow-lg transition">
+    <span>🛒</span>
+    <span>سبد خرید</span>
+</a>
+{% if messages %}
+    <div id="toast-container"
+         class="fixed top-6 left-6 z-[100] flex flex-col gap-3">
 
-<div class="max-w-6xl mx-auto px-6 py-10">
+        {% for message in messages %}
+            <div class="toast-message flex items-center gap-3 min-w-[280px] max-w-sm px-5 py-4 rounded-2xl shadow-xl font-bold transition-all duration-500
+                {% if message.tags == 'warning' %}
+                    bg-yellow-100 text-yellow-800 border border-yellow-300
+                {% else %}
+                    bg-green-100 text-green-800 border border-green-300
+                {% endif %}">
 
-    <!-- اطلاعات رستوران -->
-
-    <div class="bg-white rounded-2xl shadow-sm overflow-hidden mb-10">
-
-        {% if restaurant.image %}
-            <img src="{{ restaurant.image.url }}"
-                 alt="{{ restaurant.name }}"
-                 class="w-full h-64 object-cover">
-        {% endif %}
-
-        <div class="p-7">
-
-            <h1 class="text-3xl font-extrabold text-gray-800 mb-4">
-                {{ restaurant.name }}
-            </h1>
-
-            <p class="text-gray-600 mb-5">
-                {{ restaurant.description|default:"توضیحاتی ثبت نشده است." }}
-            </p>
-
-            <div class="text-sm text-gray-500 space-y-2">
-                <p>📍 آدرس: {{ restaurant.address }}</p>
-                <p>📞 شماره تماس: {{ restaurant.phone }}</p>
-
-                <p>
-                    وضعیت:
-                    {% if restaurant.is_active %}
-                        <span class="text-green-600">فعال</span>
+                <span class="text-xl">
+                    {% if message.tags == 'warning' %}
+                        ⚠️
                     {% else %}
-                        <span class="text-red-600">غیرفعال</span>
+                        ✓
                     {% endif %}
-                </p>
+                </span>
+
+                <span>{{ message }}</span>
             </div>
+        {% endfor %}
 
-            <div class="flex flex-wrap gap-4 mt-6">
+    </div>
 
-                <a href="{% url 'restaurants:restaurant_update' restaurant.pk %}"
-                   class="text-blue-600 font-bold">
-                    ویرایش رستوران
-                </a>
+    <script>
+        document.querySelectorAll('.toast-message').forEach((toast) => {
+            setTimeout(() => {
+                toast.classList.add('opacity-0', 'translate-x-5');
 
-                <a href="{% url 'restaurants:food_list' restaurant.id %}"
-                   class="text-green-600 font-bold">
-                    مدیریت منوی رستوران
-                </a>
+                setTimeout(() => {
+                    toast.remove();
+                }, 500);
 
-                <a href="{% url 'restaurants:restaurant_list' %}"
-                   class="text-gray-600 font-bold">
-                    بازگشت به رستوران‌ها
-                </a>
+            }, 4000);
+        });
+    </script>
+{% endif %}
+<body class="bg-gray-50 min-h-screen">
+
+    <header class="bg-white shadow-sm">
+        <div class="max-w-6xl mx-auto px-6 py-5">
+            <a href="{% url 'restaurants:restaurant_list' %}"
+               class="text-green-600 font-bold">
+                ← بازگشت به رستوران‌ها
+            </a>
+        </div>
+    </header>
+
+    <main class="max-w-6xl mx-auto px-6 py-10">
+
+        <div class="bg-white rounded-2xl shadow-sm overflow-hidden mb-10">
+
+            {% if restaurant.image %}
+                <img src="{{ restaurant.image.url }}"
+                     alt="{{ restaurant.name }}"
+                     class="w-full h-64 object-cover">
+            {% endif %}
+
+            <div class="p-7">
+
+                <h1 class="text-3xl font-extrabold text-gray-800 mb-4">
+                    {{ restaurant.name }}
+                </h1>
+
+                <p class="text-gray-600 mb-5">
+                    {{ restaurant.description|default:"توضیحاتی ثبت نشده است." }}
+                </p>
+
+                <div class="text-sm text-gray-500 space-y-2">
+                    <p>📍 آدرس: {{ restaurant.address }}</p>
+                    <p>📞 شماره تماس: {{ restaurant.phone }}</p>
+                </div>
+
+                {% if user.is_authenticated and user == restaurant.owner %}
+                    <!-- فقط برای صاحب همین رستوران نمایش داده می‌شود -->
+                    <div class="flex flex-wrap gap-4 mt-6 pt-5 border-t border-gray-100">
+                        <a href="{% url 'restaurants:restaurant_update' restaurant.pk %}"
+                           class="text-blue-600 font-bold">
+                            ویرایش رستوران
+                        </a>
+                        <a href="{% url 'restaurants:food_list' restaurant.id %}"
+                           class="text-green-600 font-bold">
+                            مدیریت منوی رستوران
+                        </a>
+                        <a href="{% url 'restaurants:restaurant_owner_list' %}"
+                           class="text-gray-600 font-bold">
+                            رستوران‌های من
+                        </a>
+                    </div>
+                {% endif %}
 
             </div>
 
         </div>
 
-    </div>
+        <h2 class="text-2xl font-bold text-gray-800 mb-7">
+            منوی غذاها
+        </h2>
 
+        {% if foods %}
 
-    <!-- منوی غذاها -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
 
-    <h2 class="text-2xl font-bold text-gray-800 mb-7">
-        منوی غذاها
-    </h2>
+                {% for food in foods %}
 
-    {% if foods %}
+                    <div class="bg-white rounded-2xl shadow-sm overflow-hidden">
 
-        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+                        {% if food.image %}
+                            <img src="{{ food.image.url }}"
+                                 alt="{{ food.name }}"
+                                 class="w-full h-48 object-cover">
+                        {% else %}
+                            <div class="w-full h-48 bg-green-50 flex items-center justify-center">
+                                <span class="text-green-600 font-bold">
+                                    تصویر غذا
+                                </span>
+                            </div>
+                        {% endif %}
 
-            {% for food in foods %}
+                        <div class="p-5">
 
-                <div class="bg-white rounded-2xl shadow-sm overflow-hidden">
+                            <h3 class="text-xl font-bold text-gray-800 mb-3">
+                                {{ food.name }}
+                            </h3>
 
-                    {% if food.image %}
+                            <p class="text-gray-500 text-sm mb-4">
+                                {{ food.description|default:"توضیحاتی ثبت نشده است." }}
+                            </p>
 
-                        <img src="{{ food.image.url }}"
-                             alt="{{ food.name }}"
-                             class="w-full h-48 object-cover">
+                            <div class="flex items-center justify-between">
+                                <span class="text-green-600 font-extrabold">
+                                    {{ food.price }} تومان
+                                </span>
 
-                    {% else %}
-
-                        <div class="w-full h-48 bg-green-50 flex items-center justify-center">
-                            <span class="text-green-600 font-bold">
-                                تصویر غذا
-                            </span>
-                        </div>
-
-                    {% endif %}
-
-                    <div class="p-5">
-
-                        <h3 class="text-xl font-bold text-gray-800 mb-3">
-                            {{ food.name }}
-                        </h3>
-
-                        <p class="text-gray-500 text-sm mb-4">
-                            {{ food.description|default:"توضیحاتی ثبت نشده است." }}
-                        </p>
-
-                        <div class="flex items-center justify-between">
-
-                            <span class="text-green-600 font-extrabold">
-                                {{ food.price }} تومان
-                            </span>
+                                {% if food.is_available %}
+                                    <span class="text-xs text-green-600 bg-green-50 px-3 py-1 rounded-full">
+                                        موجود
+                                    </span>
+                                {% else %}
+                                    <span class="text-xs text-red-600 bg-red-50 px-3 py-1 rounded-full">
+                                        ناموجود
+                                    </span>
+                                {% endif %}
+                            </div>
 
                             {% if food.is_available %}
-                                <span class="text-xs text-green-600 bg-green-50 px-3 py-1 rounded-full">
-                                    موجود
-                                </span>
-                            {% else %}
-                                <span class="text-xs text-red-600 bg-red-50 px-3 py-1 rounded-full">
-                                    ناموجود
-                                </span>
+                                <form method="POST" action="{% url 'orders:cart_add' food.id %}">
+                                {% csrf_token %}
+                                <button type="submit"
+                                        class="w-full mt-5 bg-green-600 hover:bg-green-700 text-white font-bold py-3 rounded-xl transition">
+                                    افزودن به سبد خرید
+                                </button>
+                                </form>
                             {% endif %}
+
 
                         </div>
 
                     </div>
 
-                </div>
+                {% endfor %}
 
-            {% endfor %}
+            </div>
 
-        </div>
+        {% else %}
 
-    {% else %}
+            <div class="bg-white rounded-2xl p-10 text-center shadow-sm">
+                <h3 class="text-lg font-bold text-gray-700">
+                    هنوز غذایی برای این رستوران ثبت نشده است.
+                </h3>
+            </div>
 
-        <div class="bg-white rounded-2xl p-10 text-center shadow-sm">
-            <h3 class="text-lg font-bold text-gray-700">
-                هنوز غذایی برای این رستوران ثبت نشده است.
-            </h3>
-        </div>
+        {% endif %}
 
-    {% endif %}
+    </main>
 
-</div>
-
-{% endblock %}
-
+</body>
+</html>

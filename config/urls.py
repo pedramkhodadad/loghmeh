@@ -7,7 +7,9 @@ urlpatterns = [
     path('admin/', admin.site.urls),
     path('accounts/', include('accounts.urls')),
     path('restaurants/', include('restaurants.urls')),
+    # هم سبد خرید/ثبت سفارش مشتری و هم مدیریت سفارش‌های صاحب رستوران (owner/...)
     path('orders/', include('orders.urls')),
+    path('discounts/', include('discounts.urls')),
 ]
 
 
