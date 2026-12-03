@@ -3,7 +3,7 @@ from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.db.models import Q
 from django.db.models.deletion import ProtectedError
-from django.http import HttpResponseForbidden
+from django.http import Http404, HttpResponseForbidden
 from django.shortcuts import render, redirect, get_object_or_404
 from django.views.decorators.http import require_POST
 from .models import Restaurant, Food
@@ -12,9 +12,6 @@ from accounts.decorators import owner_required
 
 
 
-# ==========================================
-# نمایش عمومی رستوران‌ها
-# ==========================================
 
 def restaurant_list(request):
 
@@ -43,11 +40,11 @@ def restaurant_list(request):
 
 def restaurant_detail(request, pk):
 
-    restaurant = get_object_or_404(
-        Restaurant,
-        pk=pk,
-        is_active=True
-    )
+    restaurant = get_object_or_404(Restaurant, pk=pk)
+
+    # رستوران غیرفعال فقط برای صاحبش قابل مشاهده است
+    if not restaurant.is_active and request.user != restaurant.owner:
+        raise Http404
 
     foods = restaurant.foods.filter(
         is_available=True
@@ -65,7 +62,6 @@ def restaurant_detail(request, pk):
 
 
 
-@login_required
 @owner_required
 def restaurant_owner_list(request):
 
@@ -83,7 +79,6 @@ def restaurant_owner_list(request):
     )
 
 
-@login_required
 @owner_required
 def restaurant_create(request):
 
@@ -119,7 +114,6 @@ def restaurant_create(request):
     )
 
 
-@login_required
 @owner_required
 def restaurant_update(request, pk):
 
@@ -163,7 +157,6 @@ def restaurant_update(request, pk):
     )
 
 
-@login_required
 @owner_required
 def restaurant_delete(request, pk):
 
@@ -192,7 +185,6 @@ def restaurant_delete(request, pk):
 # مدیریت غذاها
 # ==========================================
 
-@login_required
 @owner_required
 def food_list(request, restaurant_id):
 
@@ -216,7 +208,6 @@ def food_list(request, restaurant_id):
     )
 
 
-@login_required
 @owner_required
 def food_create(request, restaurant_id):
 
@@ -263,7 +254,6 @@ def food_create(request, restaurant_id):
     )
 
 
-@login_required
 @owner_required
 def food_update(request, restaurant_id, food_id):
 
@@ -310,7 +300,6 @@ def food_update(request, restaurant_id, food_id):
     )
 
 
-@login_required
 @owner_required
 def food_delete(request, restaurant_id, food_id):
 
@@ -353,7 +342,6 @@ def food_delete(request, restaurant_id, food_id):
     )
 
 
-@login_required
 @owner_required
 @require_POST
 def food_toggle_availability(request, restaurant_id, food_id):

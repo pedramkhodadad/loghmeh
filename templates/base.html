@@ -9,42 +9,79 @@
 </head>
 <body class="bg-gray-50 min-h-screen">
 
-<nav class="bg-white shadow-sm px-6 py-3 flex flex-wrap items-center gap-5">
-    <a href="{% url 'restaurants:restaurant_list' %}" class="text-xl font-extrabold text-green-600">لقمه</a>
-    <a href="{% url 'restaurants:restaurant_list' %}">رستوران‌ها</a>
+{% include 'partials/messages.html' %}
 
-    {% if user.is_authenticated and user.role == 'owner' %}
-        <a href="{% url 'restaurants:restaurant_owner_list' %}">رستوران‌های من</a>
-        <a href="{% url 'orders:restaurant_order_list' %}">سفارش‌های دریافتی</a>
-        <a href="{% url 'discounts:discount_list' %}">تخفیف‌ها</a>
-    {% endif %}
+{% with app=request.resolver_match.app_name %}
+<header class="bg-white shadow-sm">
+    <div class="max-w-6xl mx-auto px-6 py-5 flex flex-wrap justify-between items-center gap-4">
 
-    {% if not user.is_authenticated or user.role != 'owner' %}
-        <a href="{% url 'orders:cart' %}">🛒 سبد خرید</a>
-        <a href="{% url 'orders:my_orders' %}">📦 سفارش‌های من</a>
-    {% endif %}
+        <a href="{% url 'restaurants:restaurant_list' %}">
+            <h1 class="text-3xl font-extrabold text-green-600">لقمه</h1>
+            <p class="text-gray-500 mt-1">
+                {% if user.is_authenticated and user.role == 'owner' %}پنل صاحب رستوران{% else %}رستوران مورد علاقه‌ات رو پیدا کن!{% endif %}
+            </p>
+        </a>
 
-    <div class="mr-auto flex items-center gap-4">
-        {% if user.is_authenticated %}
-            <span class="text-gray-500">{{ user.username }}</span>
-            <form method="post" action="{% url 'accounts:logout' %}">
-                {% csrf_token %}
-                <button type="submit" class="text-red-600">خروج</button>
-            </form>
-        {% else %}
-            <a href="{% url 'accounts:login' %}">ورود</a>
-            <a href="{% url 'accounts:register' %}">ثبت‌نام</a>
-        {% endif %}
-    </div>
-</nav>
+        <div class="flex flex-wrap items-center gap-3">
 
-<main class="max-w-6xl mx-auto p-6">
-    {% for message in messages %}
-        <div class="mb-4 p-3 rounded-lg {% if message.tags == 'error' %}bg-red-100 text-red-700{% else %}bg-green-100 text-green-700{% endif %}">
-            {{ message }}
+            <a href="{% url 'restaurants:restaurant_list' %}"
+               class="bg-gray-100 hover:bg-gray-200 text-gray-700 font-bold px-5 py-3 rounded-xl transition">
+                رستوران‌ها
+            </a>
+
+            {% if user.is_authenticated and user.role == 'owner' %}
+                <a href="{% url 'restaurants:restaurant_owner_list' %}"
+                   class="font-bold px-5 py-3 rounded-xl transition {% if app == 'restaurants' %}bg-green-600 text-white{% else %}bg-green-50 hover:bg-green-100 text-green-700{% endif %}">
+                    رستوران‌های من
+                </a>
+                <a href="{% url 'orders:restaurant_order_list' %}"
+                   class="font-bold px-5 py-3 rounded-xl transition {% if app == 'orders' %}bg-green-600 text-white{% else %}bg-green-50 hover:bg-green-100 text-green-700{% endif %}">
+                    سفارش‌های دریافتی
+                </a>
+                <a href="{% url 'discounts:discount_list' %}"
+                   class="font-bold px-5 py-3 rounded-xl transition {% if app == 'discounts' %}bg-green-600 text-white{% else %}bg-green-50 hover:bg-green-100 text-green-700{% endif %}">
+                    تخفیف‌ها
+                </a>
+            {% else %}
+                <a href="{% url 'orders:cart' %}"
+                   class="bg-green-50 hover:bg-green-100 text-green-700 font-bold px-5 py-3 rounded-xl transition">
+                    🛒 سبد خرید
+                </a>
+                <a href="{% url 'orders:my_orders' %}"
+                   class="bg-green-50 hover:bg-green-100 text-green-700 font-bold px-5 py-3 rounded-xl transition">
+                    📦 سفارش‌های من
+                </a>
+            {% endif %}
+
+            {% if user.is_authenticated %}
+                <form method="post" action="{% url 'accounts:logout' %}">
+                    {% csrf_token %}
+                    <button type="submit"
+                            class="bg-gray-100 hover:bg-gray-200 text-gray-700 font-bold px-5 py-3 rounded-xl transition">
+                        خروج ({{ user.username }})
+                    </button>
+                </form>
+            {% else %}
+                <a href="{% url 'accounts:login' %}"
+                   class="bg-gray-100 hover:bg-gray-200 text-gray-700 font-bold px-5 py-3 rounded-xl transition">
+                    ورود
+                </a>
+                <a href="{% url 'accounts:register' %}"
+                   class="bg-green-600 hover:bg-green-700 text-white font-bold px-5 py-3 rounded-xl transition">
+                    ثبت‌نام
+                </a>
+                <a href="{% url 'accounts:owner_login' %}"
+                   class="bg-blue-50 hover:bg-blue-100 text-blue-700 font-bold px-5 py-3 rounded-xl transition">
+                    ورود صاحب رستوران
+                </a>
+            {% endif %}
+
         </div>
-    {% endfor %}
+    </div>
+</header>
+{% endwith %}
 
+<main class="max-w-6xl mx-auto px-6 py-10">
     {% block content %}{% endblock %}
 </main>
 

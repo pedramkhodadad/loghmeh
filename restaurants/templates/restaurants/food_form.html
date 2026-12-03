@@ -1,21 +1,38 @@
 {% extends 'base.html' %}
 
+{% block title %}{{ title }} | لقمه{% endblock %}
+
 {% block content %}
 
-<h2>{{ title }}</h2>
+<div class="max-w-2xl mx-auto">
 
-<form method="post" enctype="multipart/form-data">
+    <a href="{% url 'restaurants:food_list' restaurant.id %}" class="text-green-600 font-bold">
+        ← بازگشت به منو
+    </a>
 
-    {% csrf_token %}
+    <div class="bg-white rounded-2xl shadow-sm p-7 mt-6">
 
-    {{ form.as_p }}
+        <h2 class="text-2xl font-extrabold text-gray-800 mb-1">{{ title }}</h2>
+        <p class="text-gray-500 mb-6">{{ restaurant.name }}</p>
 
-    <button type="submit">ذخیره</button>
+        <form method="post" enctype="multipart/form-data">
+            {% csrf_token %}
 
-</form>
+            {% include 'partials/form_fields.html' %}
 
-<a href="{% url 'restaurants:food_list' restaurant.id %}">
-    بازگشت به منو
-</a>
+            <div class="flex flex-wrap gap-3 mt-8">
+                <button type="submit"
+                        class="bg-green-600 hover:bg-green-700 text-white font-bold px-8 py-3 rounded-xl transition">
+                    ذخیره
+                </button>
+                <a href="{% url 'restaurants:food_list' restaurant.id %}"
+                   class="bg-gray-100 hover:bg-gray-200 text-gray-700 font-bold px-8 py-3 rounded-xl transition">
+                    انصراف
+                </a>
+            </div>
+        </form>
+
+    </div>
+</div>
 
 {% endblock %}

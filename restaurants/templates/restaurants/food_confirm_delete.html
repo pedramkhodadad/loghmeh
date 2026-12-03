@@ -1,23 +1,31 @@
 {% extends 'base.html' %}
 
+{% block title %}حذف غذا | لقمه{% endblock %}
+
 {% block content %}
 
-<h2>حذف غذا</h2>
+<div class="max-w-lg mx-auto bg-white rounded-2xl shadow-sm p-8 text-center">
 
-<p>
-    آیا از حذف غذای {{ food.name }} مطمئن هستید؟
-</p>
+    <div class="text-5xl mb-4">⚠️</div>
 
-<form method="post">
+    <h2 class="text-2xl font-extrabold text-gray-800 mb-3">حذف غذا</h2>
 
-    {% csrf_token %}
+    <p class="text-gray-600 mb-7">
+        آیا از حذف غذای <strong>{{ food.name }}</strong> مطمئن هستید؟
+    </p>
 
-    <button type="submit">بله، حذف شود</button>
+    <form method="post" class="flex flex-wrap justify-center gap-3">
+        {% csrf_token %}
+        <button type="submit"
+                class="bg-red-600 hover:bg-red-700 text-white font-bold px-8 py-3 rounded-xl transition">
+            بله، حذف شود
+        </button>
+        <a href="{% url 'restaurants:food_list' restaurant.id %}"
+           class="bg-gray-100 hover:bg-gray-200 text-gray-700 font-bold px-8 py-3 rounded-xl transition">
+            انصراف
+        </a>
+    </form>
 
-</form>
-
-<a href="{% url 'restaurants:food_list' restaurant.id %}">
-    انصراف
-</a>
+</div>
 
 {% endblock %}
