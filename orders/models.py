@@ -37,12 +37,6 @@ class Order(models.Model):
         decimal_places=2
     )
 
-    status = models.CharField(
-        max_length=20,
-        choices=Status.choices,
-        default=Status.PREPARING
-    )
-
     delivery_address = models.TextField()
     created_at = models.DateTimeField(auto_now_add=True)
     status = models.CharField(max_length=20, choices=Status.choices, default=Status.PENDING)

@@ -12,6 +12,15 @@
 
     <div class="w-full max-w-md">
 
+        <!-- دکمه‌ی بازگشت به صفحه‌ی رستوران‌ها -->
+        <div class="mb-6">
+            <a href="{% url 'restaurants:restaurant_list' %}"
+               class="inline-flex items-center gap-2 text-sm font-bold text-gray-600 hover:text-green-600 bg-white border border-gray-200 hover:border-green-300 px-4 py-2 rounded-xl transition">
+                <span>→</span>
+                <span>بازگشت به رستوران‌ها</span>
+            </a>
+        </div>
+
         <div class="text-center mb-8">
             <h1 class="text-4xl font-extrabold text-green-600 mb-2">
                 لقمه
@@ -66,12 +75,6 @@
 
         </div>
 
-        <form method="POST" action="{% url 'accounts:logout' %}" class="text-center mt-5">
-            {% csrf_token %}
-            <button type="submit" class="text-sm text-gray-400 hover:text-red-500">
-                خروج از حساب کاربری
-            </button>
-        </form>
 
     </div>
 

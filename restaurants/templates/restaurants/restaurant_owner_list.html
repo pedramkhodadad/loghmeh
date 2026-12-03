@@ -1,58 +1,79 @@
-
 {% extends 'base.html' %}
+
+{% block title %}رستوران‌های من | لقمه{% endblock %}
 
 {% block content %}
 
-<h2>رستوران‌های من</h2>
+<div class="flex flex-wrap items-center justify-between gap-4 mb-8">
+    <div>
+        <h2 class="text-2xl font-bold text-gray-800">رستوران‌های من</h2>
+        <p class="text-gray-500 mt-1">رستوران‌ها و منوی خودتان را از اینجا مدیریت کنید.</p>
+    </div>
 
-<a href="{% url 'restaurants:restaurant_create' %}"
-   class="btn">
-    افزودن رستوران جدید
-</a>
+    <a href="{% url 'restaurants:restaurant_create' %}"
+       class="bg-green-600 hover:bg-green-700 text-white font-bold px-6 py-3 rounded-xl transition">
+        + افزودن رستوران جدید
+    </a>
+</div>
 
-<hr>
+{% if restaurants %}
 
-{% for restaurant in restaurants %}
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
 
-    <div class="restaurant">
+        {% for restaurant in restaurants %}
+            <div class="bg-white rounded-2xl shadow-sm hover:shadow-lg transition overflow-hidden flex flex-col">
 
-        <h3>{{ restaurant.name }}</h3>
+                {% if restaurant.image %}
+                    <img src="{{ restaurant.image.url }}" alt="{{ restaurant.name }}"
+                         class="w-full h-48 object-cover">
+                {% else %}
+                    <div class="w-full h-48 bg-green-50 flex items-center justify-center">
+                        <span class="text-green-600 text-lg font-bold">تصویر رستوران</span>
+                    </div>
+                {% endif %}
 
-        <p>
-            آدرس: {{ restaurant.address }}
-        </p>
+                <div class="p-5 flex-1 flex flex-col">
 
-        <p>
-            شماره تماس: {{ restaurant.phone }}
-        </p>
+                    <div class="flex items-start justify-between gap-3 mb-3">
+                        <h3 class="text-xl font-bold text-gray-800">{{ restaurant.name }}</h3>
 
-        {% if restaurant.image %}
-            <img src="{{ restaurant.image.url }}"
-                 alt="{{ restaurant.name }}">
-        {% endif %}
+                        {% if restaurant.is_active %}
+                            <span class="shrink-0 text-xs text-green-600 bg-green-50 px-3 py-1 rounded-full">فعال</span>
+                        {% else %}
+                            <span class="shrink-0 text-xs text-gray-500 bg-gray-100 px-3 py-1 rounded-full">غیرفعال</span>
+                        {% endif %}
+                    </div>
 
-        <br><br>
+                    <p class="text-gray-500 text-sm mb-2">📍 {{ restaurant.address|truncatewords:10 }}</p>
+                    <p class="text-gray-500 text-sm">📞 {{ restaurant.phone }}</p>
 
-        <a href="{% url 'restaurants:restaurant_detail' restaurant.pk %}">
-            مشاهده جزئیات
-        </a>
-
-        <a href="{% url 'restaurants:restaurant_update' restaurant.pk %}"
-           class="edit">
-            ویرایش
-        </a>
-
-        <a href="{% url 'restaurants:restaurant_delete' restaurant.pk %}"
-           class="delete">
-            حذف
-        </a>
+                    <div class="mt-auto pt-5 flex flex-wrap gap-2">
+                        <a href="{% url 'restaurants:restaurant_detail' restaurant.pk %}"
+                           class="bg-gray-100 hover:bg-gray-200 text-gray-700 text-sm font-bold px-4 py-2 rounded-xl transition">مشاهده</a>
+                        <a href="{% url 'restaurants:food_list' restaurant.pk %}"
+                           class="bg-green-50 hover:bg-green-100 text-green-700 text-sm font-bold px-4 py-2 rounded-xl transition">منو</a>
+                        <a href="{% url 'restaurants:restaurant_update' restaurant.pk %}"
+                           class="bg-blue-50 hover:bg-blue-100 text-blue-700 text-sm font-bold px-4 py-2 rounded-xl transition">ویرایش</a>
+                        <a href="{% url 'restaurants:restaurant_delete' restaurant.pk %}"
+                           class="bg-red-50 hover:bg-red-100 text-red-600 text-sm font-bold px-4 py-2 rounded-xl transition">حذف</a>
+                    </div>
+                </div>
+            </div>
+        {% endfor %}
 
     </div>
 
-{% empty %}
+{% else %}
 
-    <p>هنوز هیچ رستورانی ثبت نکرده‌اید.</p>
+    <div class="bg-white rounded-2xl p-10 text-center shadow-sm">
+        <h3 class="text-xl font-bold text-gray-700 mb-3">هنوز هیچ رستورانی ثبت نکرده‌اید!</h3>
+        <p class="text-gray-500 mb-6">اولین رستوران خود را اضافه کنید و منو بسازید.</p>
+        <a href="{% url 'restaurants:restaurant_create' %}"
+           class="inline-block bg-green-600 hover:bg-green-700 text-white font-bold px-7 py-3 rounded-xl transition">
+            افزودن رستوران
+        </a>
+    </div>
 
-{% endfor %}
+{% endif %}
 
 {% endblock %}

@@ -5,33 +5,56 @@ from django.db.models import F
 from django.shortcuts import render, redirect, get_object_or_404
 from django.utils import timezone
 from django.views.decorators.http import require_POST
-
 from accounts.decorators import owner_required
 from discounts.models import Discount
 from restaurants.models import Food
 from .models import Order, OrderItem
 
 
-# =====================================================
-# مشتری: سبد خرید، ثبت سفارش و پیگیری سفارش‌ها
-# =====================================================
 
-def cart_detail(request):
+def _is_owner(user):
+    return user.is_authenticated and user.role == "owner"
+
+
+def _load_cart(request):
+    """
+    سبد را از session می‌خواند و (آیتم‌ها، مجموع) را برمی‌گرداند.
+    غذاهایی که دیگر در دیتابیس نیستند به‌جای ۴۰۴ از سبد حذف می‌شوند.
+    """
     cart = request.session.get("cart", {})
-    cart_items = []
-    total_price = 0
+    foods = Food.objects.select_related("restaurant").in_bulk(
+        [int(i) for i in cart if str(i).isdigit()]
+    )
+
+    items, total, stale = [], 0, []
 
     for food_id, quantity in cart.items():
-        food = get_object_or_404(Food, id=food_id)
+        food = foods.get(int(food_id)) if str(food_id).isdigit() else None
+
+        if food is None:
+            stale.append(food_id)
+            continue
 
         item_total = food.price * quantity
-        total_price += item_total
-
-        cart_items.append({
+        total += item_total
+        items.append({
             "food": food,
             "quantity": quantity,
             "item_total": item_total,
         })
+
+    if stale:
+        for key in stale:
+            cart.pop(key, None)
+        request.session["cart"] = cart
+        request.session.modified = True
+        messages.warning(request, "بعضی غذاهای سبد دیگر وجود نداشتند و از سبد حذف شدند.")
+
+    return items, total
+
+
+def cart_detail(request):
+    cart_items, total_price = _load_cart(request)
 
     return render(request, "orders/cart.html", {
         "cart_items": cart_items,
@@ -41,34 +64,43 @@ def cart_detail(request):
 
 @require_POST
 def cart_add(request, food_id):
-    food = get_object_or_404(Food, id=food_id, is_available=True)
+    food = get_object_or_404(
+        Food.objects.select_related("restaurant"),
+        id=food_id,
+        is_available=True,
+        restaurant__is_active=True,
+    )
+
+    if _is_owner(request.user):
+        messages.error(request, "حساب صاحب رستوران نمی‌تواند سفارش ثبت کند.")
+        return redirect("restaurants:restaurant_detail", pk=food.restaurant_id)
 
     cart = request.session.get("cart", {})
 
-    # بررسی اینکه سبد خرید متعلق به رستوران دیگری نباشد
     if cart:
-        first_food_id = next(iter(cart))
-        first_food = get_object_or_404(Food, id=first_food_id)
+        first_food = Food.objects.filter(pk=next(iter(cart))).first()
 
-        if first_food.restaurant_id != food.restaurant_id:
+        if first_food is None:
+            cart = {}
+        elif first_food.restaurant_id != food.restaurant_id:
             messages.warning(
                 request,
                 "سبد خرید شما شامل غذاهای رستوران دیگری است. ابتدا سبد خرید فعلی را خالی کنید."
             )
-            return redirect("restaurants:restaurant_detail", pk=food.restaurant.pk)
+            return redirect("restaurants:restaurant_detail", pk=food.restaurant_id)
 
-    food_id = str(food.id)
-
-    cart[food_id] = cart.get(food_id, 0) + 1
+    key = str(food.id)
+    cart[key] = cart.get(key, 0) + 1
 
     request.session["cart"] = cart
     request.session.modified = True
 
     messages.success(request, f"{food.name} به سبد خرید اضافه شد.")
 
-    return redirect("restaurants:restaurant_detail", pk=food.restaurant.pk)
+    return redirect("restaurants:restaurant_detail", pk=food.restaurant_id)
 
 
+@require_POST
 def cart_remove(request, food_id):
     cart = request.session.get("cart", {})
     food_id = str(food_id)
@@ -106,18 +138,20 @@ def cart_update(request, food_id):
 
 @login_required
 def checkout(request):
-    cart = request.session.get("cart", {})
+    if _is_owner(request.user):
+        messages.error(request, "حساب صاحب رستوران نمی‌تواند سفارش ثبت کند.")
+        return redirect("restaurants:restaurant_list")
 
-    if not cart:
+    cart_items, total_price = _load_cart(request)
+
+    if not cart_items:
         messages.warning(request, "سبد خرید شما خالی است.")
         return redirect("orders:cart")
 
-    cart_items = []
-    total_price = 0
     restaurant = None
 
-    for food_id, quantity in cart.items():
-        food = get_object_or_404(Food, id=food_id)
+    for item in cart_items:
+        food = item["food"]
 
         if not food.is_available:
             messages.error(request, f"{food.name} دیگر موجود نیست.")
@@ -130,14 +164,9 @@ def checkout(request):
             messages.error(request, "سبد خرید نمی‌تواند شامل غذاهای چند رستوران باشد.")
             return redirect("orders:cart")
 
-        item_total = food.price * quantity
-        total_price += item_total
-
-        cart_items.append({
-            "food": food,
-            "quantity": quantity,
-            "item_total": item_total,
-        })
+    if not restaurant.is_active:
+        messages.error(request, "این رستوران فعلاً سفارش نمی‌پذیرد.")
+        return redirect("orders:cart")
 
     discount_amount = 0
     final_price = total_price
@@ -234,9 +263,6 @@ def my_orders(request):
     })
 
 
-# =====================================================
-# صاحب رستوران: مدیریت سفارش‌های دریافتی
-# =====================================================
 
 def _change_status(request, order_id, from_status, to_status, ok_msg, err_msg):
     order = get_object_or_404(Order, id=order_id, restaurant__owner=request.user)

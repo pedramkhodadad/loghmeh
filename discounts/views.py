@@ -12,7 +12,6 @@ from .forms import DiscountForm
 
 
 
-@login_required
 @owner_required
 def discount_list(request):
 
@@ -29,7 +28,6 @@ def discount_list(request):
     )
 
 
-@login_required
 @owner_required
 def discount_create(request):
 
@@ -65,7 +63,6 @@ def discount_create(request):
     )
 
 
-@login_required
 @owner_required
 def discount_update(request, pk):
 
@@ -112,7 +109,6 @@ def discount_update(request, pk):
     )
 
 
-@login_required
 @owner_required
 @require_POST
 def discount_toggle(request, pk):
