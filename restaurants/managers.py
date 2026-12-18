@@ -7,40 +7,96 @@ Manager های اپ restaurants (Restaurant و Food).
 (import در بالای فایل باعث circular import می‌شود).
 """
 import logging
-
 from django.db import models
 
-logger = logging.getLogger(name)
+def _changed(form):
+    """فقط فیلدهای تغییرکرده‌ی فرم (برای لاگ دقیق‌تر)."""
+    return {name: form.cleaned_data[name] for name in form.changed_data}
+
+logger = logging.getLogger(__name__)
 
 
 class RestaurantManager(models.Manager):
-    """
-    Manager مدل Restaurant.
+    def for_owner(self, user):
+        """رستوران‌های یک صاحب، جدیدترین اول."""
+        return self.filter(owner=user).order_by('-created_at')
 
-    دلیل تعریف: کوئری‌های رستوران (فقط فعال‌ها، رستوران‌های یک صاحب، جستجو)
-    در چند view تکرار می‌شدند. با Manager این منطق یک‌جا نوشته می‌شود
-    و view ها فقط نام متد را صدا می‌زنند.
-    """
+    def create_restaurant(self, owner, **data):
+        restaurant = self.create(owner=owner, **data)
+        logger.info(
+            "User %s created restaurant #%s '%s'",
+            owner, restaurant.pk, restaurant.name,
+        )
+        return restaurant
 
-    # ==================== بخش پدرام: جستجو و نمایش ====================
-    # search(query)، active()
+    def update_restaurant(self, restaurant, **data):
+        for field, value in data.items():
+            self.model._meta.get_field(field).save_form_data(restaurant , value)
+        restaurant.save()
+        logger.info(
+            "User %s updated restaurant #%s fields=%s",
+            restaurant.owner, restaurant.pk, ",".join(data),
+        )
+        return restaurant
 
-
-    # ==================== بخش امیرحسین: مدیریت ====================
-    # for_owner(user)، create_restaurant(owner, **data)، update_restaurant(...)
-
+    def delete_restaurant(self, restaurant):
+        """حذف رستوران. اگر سفارش ثبت‌شده داشته باشد حذف نمی‌شود و False برمی‌گردد."""
+        pk, name, owner = restaurant.pk, restaurant.name, restaurant.owner
+        try:
+            restaurant.delete()
+        except models.ProtectedError:
+            logger.warning(
+                "User %s failed to delete restaurant #%s (has orders)", owner, pk
+            )
+            return False
+        logger.info("User %s deleted restaurant #%s '%s'", owner, pk, name)
+        return True
 
 class FoodManager(models.Manager):
-    """
-    Manager مدل Food.
+    def for_restaurant(self, restaurant):
+        """کل منوی یک رستوران (موجود و ناموجود)."""
+        return self.filter(restaurant=restaurant)
 
-    دلیل تعریف: مشتری فقط غذاهای موجود را می‌بیند و صاحب رستوران کل منو را
-    مدیریت می‌کند. Manager این دو دید متفاوت را از هم جدا و یک‌جا نگه می‌دارد.
-    """
+    def add_food(self, restaurant, **data):
+        food = self.create(restaurant=restaurant, **data)
+        logger.info(
+            "User %s added food #%s '%s' to restaurant #%s",
+            restaurant.owner, food.pk, food.name, restaurant.pk,
+        )
+        return food
 
-    # ==================== بخش پدرام: جستجو ====================
-    # search_by_title(title)، available(restaurant)
+    def update_food(self, food, **data):
+        for field, value in data.items():
+            self.model._meta.get_field(field).save_form_data(food , value)
+        food.save()
+        logger.info(
+            "User %s updated food #%s fields=%s",
+            food.restaurant.owner, food.pk, ",".join(data),
+        )
+        return food
 
+    def delete_food(self, food):
+        """حذف غذا. اگر در سفارش‌های قبلی باشد حذف نمی‌شود و False برمی‌گردد."""
+        pk, name, restaurant = food.pk, food.name, food.restaurant
+        try:
+            food.delete()
+        except models.ProtectedError:
+            logger.warning(
+                "User %s failed to delete food #%s (used in orders)",
+                restaurant.owner, pk,
+            )
+            return False
+        logger.info(
+            "User %s deleted food #%s '%s' from restaurant #%s",
+            restaurant.owner, pk, name, restaurant.pk,
+        )
+        return True
 
-    # ==================== بخش امیرحسین: مدیریت منو ====================
-    # for_restaurant(restaurant)، add_food(...)، update_food(...)، delete_food(...)
+    def toggle_availability(self, food):
+        food.is_available = not food.is_available
+        food.save(update_fields=['is_available'])
+        logger.info(
+            "User %s set food #%s available=%s",
+            food.restaurant.owner, food.pk, food.is_available,
+        )
+        return food

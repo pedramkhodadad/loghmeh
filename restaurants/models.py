@@ -1,5 +1,6 @@
 from django.conf import settings
 from django.db import models
+from .managers import RestaurantManager , FoodManager
 
 
 class Restaurant(models.Model):
@@ -23,6 +24,7 @@ class Restaurant(models.Model):
 
     is_active = models.BooleanField(default=True)
     created_at = models.DateTimeField(auto_now_add=True)
+    objects = RestaurantManager()
 
     def __str__(self):
         return self.name
@@ -51,6 +53,7 @@ class Food(models.Model):
     )
 
     is_available = models.BooleanField(default=True)
+    objects = FoodManager()
 
     def __str__(self):
         return self.name

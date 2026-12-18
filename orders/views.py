@@ -9,7 +9,8 @@ from accounts.decorators import owner_required
 from discounts.models import Discount
 from restaurants.models import Food
 from .models import Order, OrderItem
-
+from django.conf import settings
+from restaurants.active import get_active_restaurant
 
 
 def _is_owner(user):
@@ -264,25 +265,58 @@ def my_orders(request):
 
 
 
-def _change_status(request, order_id, from_status, to_status, ok_msg, err_msg):
+def _change_status(request, order_id, to_status, ok_msg, err_msg):
     order = get_object_or_404(Order, id=order_id, restaurant__owner=request.user)
-    if order.status != from_status:
-        messages.error(request, err_msg)
-    else:
-        order.status = to_status
-        order.save(update_fields=['status'])
+    if Order.objects.change_status(order, to_status, changed_by=request.user):
         messages.success(request, ok_msg)
+    else:
+        messages.error(request, err_msg)
     return redirect('orders:restaurant_order_detail', order_id=order.id)
+
+ORDER_STATUS_COOKIE = "orders_status_filter"
+ORDER_STATUS_COOKIE_AGE = 60 * 60 * 24 * 30  # ۳۰ روز
 
 
 @owner_required
 def restaurant_order_list(request):
-    orders = (Order.objects.filter(restaurant__owner=request.user)
-              .select_related('restaurant', 'customer')
-              .prefetch_related('items__food')
-              .order_by('-created_at'))
-    return render(request, 'orders/order_list.html', {'orders': orders})
+    restaurant = get_active_restaurant(request)
+    valid_statuses = {value for value, _ in Order.Status.choices}
 
+    # اولویت با ?status= است؛ اگر نبود، آخرین انتخاب از Cookie خوانده می‌شود.
+    # ?status= خالی یعنی «همه».
+    from_query = "status" in request.GET
+    if from_query:
+        status = request.GET["status"]
+    else:
+        status = request.COOKIES.get(ORDER_STATUS_COOKIE, "")
+    if status not in valid_statuses:
+        status = ""
+
+    if restaurant is None:
+        orders = Order.objects.none()
+    else:
+        orders = Order.objects.for_restaurant(restaurant)
+        if status:
+            orders = orders.filter(status=status)
+
+    response = render(request, 'orders/order_list.html', {
+        'orders': orders,
+        'status_filter': status,
+        'status_choices': Order.Status.choices,
+    })
+
+    if from_query:
+        if status:
+            response.set_cookie(
+                ORDER_STATUS_COOKIE, status,
+                max_age=ORDER_STATUS_COOKIE_AGE,
+                httponly=True,
+                samesite="Lax",
+                secure=settings.SESSION_COOKIE_SECURE,
+            )
+        else:
+            response.delete_cookie(ORDER_STATUS_COOKIE)
+    return response
 
 @owner_required
 def restaurant_order_detail(request, order_id):
@@ -296,30 +330,26 @@ def restaurant_order_detail(request, order_id):
 @owner_required
 @require_POST
 def restaurant_order_approve(request, order_id):
-    S = Order.Status
-    return _change_status(request, order_id, S.PENDING, S.PREPARING,
+    return _change_status(request, order_id, Order.Status.PREPARING,
                           'سفارش تأیید شد.', 'این سفارش در وضعیت قابل تأیید نیست.')
 
 
 @owner_required
 @require_POST
 def restaurant_order_cancel(request, order_id):
-    S = Order.Status
-    return _change_status(request, order_id, S.PENDING, S.CANCELLED,
+    return _change_status(request, order_id, Order.Status.CANCELLED,
                           'سفارش لغو شد.', 'این سفارش در وضعیت قابل لغو نیست.')
 
 
 @owner_required
 @require_POST
 def restaurant_order_send(request, order_id):
-    S = Order.Status
-    return _change_status(request, order_id, S.PREPARING, S.SENT,
+    return _change_status(request, order_id, Order.Status.SENT,
                           'سفارش ارسال شد.', 'این سفارش قابل ارسال نیست.')
 
 
 @owner_required
 @require_POST
 def restaurant_order_deliver(request, order_id):
-    S = Order.Status
-    return _change_status(request, order_id, S.SENT, S.DELIVERED,
+    return _change_status(request, order_id, Order.Status.DELIVERED,
                           'سفارش تحویل داده شد.', 'این سفارش هنوز ارسال نشده است.')

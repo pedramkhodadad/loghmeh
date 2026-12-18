@@ -1,6 +1,6 @@
 
 from functools import wraps
-
+from restaurants.active import get_active_restaurant
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.http import HttpResponseForbidden
@@ -10,14 +10,22 @@ from accounts.decorators import owner_required
 from .models import Discount
 from .forms import DiscountForm
 
+def _changed(form):
+    """فقط فیلدهای تغییرکرده‌ی فرم (برای لاگ دقیق‌تر)."""
+    return {name: form.cleaned_data[name] for name in form.changed_data}
 
 
 @owner_required
 def discount_list(request):
 
-    discounts = Discount.objects.filter(
-        restaurant__owner=request.user
-    ).select_related('restaurant').order_by('-start_date')
+    restaurant = get_active_restaurant(request)
+
+    if restaurant is None:
+        discounts = Discount.objects.none()
+    else:
+        discounts = Discount.objects.filter(
+            restaurant=restaurant
+        ).order_by('-start_date')
 
     return render(
         request,
@@ -40,7 +48,7 @@ def discount_create(request):
 
         if form.is_valid():
 
-            form.save()
+            Discount.objects.create_code(**form.cleaned_data)
 
             messages.success(
                 request,
@@ -50,8 +58,8 @@ def discount_create(request):
             return redirect('discounts:discount_list')
 
     else:
-
-        form = DiscountForm(user=request.user)
+        restaurant = get_active_restaurant(request)
+        form = DiscountForm(user=request.user , initial = {'restaurant': restaurant.pk} if restaurant else {})
 
     return render(
         request,
@@ -82,7 +90,10 @@ def discount_update(request, pk):
 
         if form.is_valid():
 
-            form.save()
+            Discount.objects.update_code(
+                discount,
+                **_changed(form)
+            )
 
             messages.success(
                 request,
@@ -119,9 +130,7 @@ def discount_toggle(request, pk):
         restaurant__owner=request.user
     )
 
-    discount.is_active = not discount.is_active
-
-    discount.save(update_fields=['is_active'])
+    Discount.objects.toggle_active(discount)
 
     messages.success(
         request,

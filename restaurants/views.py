@@ -2,14 +2,15 @@ from functools import wraps
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.db.models import Q
-from django.db.models.deletion import ProtectedError
 from django.http import Http404, HttpResponseForbidden
 from django.shortcuts import render, redirect, get_object_or_404
 from django.views.decorators.http import require_POST
 from .models import Restaurant, Food
 from .forms import RestaurantForm, FoodForm
 from accounts.decorators import owner_required
-
+from django.urls import reverse
+from django.utils.http import url_has_allowed_host_and_scheme
+from .active import set_active_restaurant
 
 
 
@@ -65,9 +66,7 @@ def restaurant_detail(request, pk):
 @owner_required
 def restaurant_owner_list(request):
 
-    restaurants = Restaurant.objects.filter(
-        owner=request.user
-    ).order_by('-created_at')
+    restaurants = Restaurant.objects.for_owner(request.user)
 
     return render(
         request,
@@ -91,9 +90,10 @@ def restaurant_create(request):
 
         if form.is_valid():
 
-            restaurant = form.save(commit=False)
-            restaurant.owner = request.user
-            restaurant.save()
+            Restaurant.objects.create_restaurant(
+                request.user,
+                **form.cleaned_data
+            )
 
             messages.success(
                 request,
@@ -133,7 +133,10 @@ def restaurant_update(request, pk):
 
         if form.is_valid():
 
-            form.save()
+            Restaurant.objects.update_restaurant(
+                restaurant,
+                **_changed(form)
+            )
 
             messages.success(
                 request,
@@ -166,13 +169,11 @@ def restaurant_delete(request, pk):
         owner=request.user
     )
 
-    if request.method == 'POST':
-        try:
-            restaurant.delete()
-            messages.success(request, 'رستوران حذف شد.')
-        except ProtectedError:
-            messages.error(request, 'این رستوران سفارش ثبت‌شده دارد و قابل حذف نیست. می‌توانید آن را غیرفعال کنید.')
-        return redirect('restaurants:restaurant_owner_list')
+    if Restaurant.objects.delete_restaurant(restaurant):
+        messages.success(request, 'رستوران حذف شد.')
+    else:
+        messages.error(request, 'این رستوران سفارش ثبت‌شده دارد و قابل حذف نیست. می‌توانید آن را غیرفعال کنید.')
+    return redirect('restaurants:restaurant_owner_list')
 
     return render(
         request,
@@ -194,9 +195,7 @@ def food_list(request, restaurant_id):
         owner=request.user
     )
 
-    foods = Food.objects.filter(
-        restaurant=restaurant
-    )
+    foods = Food.objects.for_restaurant(restaurant)
 
     return render(
         request,
@@ -226,9 +225,10 @@ def food_create(request, restaurant_id):
 
         if form.is_valid():
 
-            food = form.save(commit=False)
-            food.restaurant = restaurant
-            food.save()
+            Food.objects.add_food(
+                restaurant,
+                **form.cleaned_data
+            )
 
             messages.success(
                 request,
@@ -274,7 +274,10 @@ def food_update(request, restaurant_id, food_id):
 
         if form.is_valid():
 
-            form.save()
+            Food.objects.update_food(
+                food,
+                **_changed(form)
+            )
 
             messages.success(
                 request,
@@ -310,24 +313,14 @@ def food_delete(request, restaurant_id, food_id):
         restaurant__owner=request.user
     )
 
-    if request.method == 'POST':
-
-        try:
-            food.delete()
-
-            messages.success(
+    if Food.objects.delete_food(food):
+        messages.success(request, 'غذا حذف شد.')
+    else:
+        messages.error(
                 request,
-                'غذا حذف شد.'
-            )
+                'این غذا در سفارش‌های قبلی استفاده شده و قابل حذف نیست. آن را ناموجود کنید.')
 
-        except ProtectedError:
-
-            messages.error(
-                request,
-                'این غذا در سفارش‌های قبلی استفاده شده و قابل حذف نیست. آن را ناموجود کنید.'
-            )
-
-        return redirect(
+    return redirect(
             'restaurants:food_list',
             restaurant_id=restaurant_id
         )
@@ -353,13 +346,35 @@ def food_toggle_availability(request, restaurant_id, food_id):
         restaurant__owner=request.user
     )
 
-    food.is_available = not food.is_available
-
-    food.save(
-        update_fields=['is_available']
-    )
+    Food.objects.toggle_availability(food)
 
     return redirect(
         'restaurants:food_list',
         restaurant_id=restaurant_id
     )
+
+@owner_required
+@require_POST
+def restaurant_select(request):
+    """انتخاب رستوران فعال پنل."""
+    restaurant_id = request.POST.get('restaurant_id', '')
+    if not restaurant_id.isdigit():
+        raise Http404
+
+    restaurant = get_object_or_404(
+        Restaurant,
+        pk=int(restaurant_id),
+        owner=request.user
+    )
+    set_active_restaurant(request, restaurant)
+
+    messages.success(request, f'رستوران فعال: {restaurant.name}')
+
+    next_url = request.POST.get('next', '')
+    if not url_has_allowed_host_and_scheme(
+        next_url,
+        allowed_hosts={request.get_host()},
+        require_https=request.is_secure(),
+    ):
+        next_url = reverse('restaurants:restaurant_owner_list')
+    return redirect(next_url)

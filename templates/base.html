@@ -30,6 +30,18 @@
             </a>
 
             {% if user.is_authenticated and user.role == 'owner' %}
+‍                {% if active_restaurant and owner_restaurants|length > 1 %}
+                    <form method="post" action="{% url 'restaurants:restaurant_select' %}">
+                        {% csrf_token %}
+                        <input type="hidden" name="next" value="{{ request.get_full_path }}">
+                        <select name="restaurant_id" onchange="this.form.submit()"
+                                class="bg-white border border-gray-200 text-gray-700 font-bold px-4 py-3 rounded-xl">
+                            {% for r in owner_restaurants %}
+                                <option value="{{ r.pk }}" {% if r.pk == active_restaurant.pk %}selected{% endif %}>{{ r.name }}</option>
+                            {% endfor %}
+                        </select>
+                    </form>
+                {% endif %}
                 <a href="{% url 'restaurants:restaurant_owner_list' %}"
                    class="font-bold px-5 py-3 rounded-xl transition {% if app == 'restaurants' %}bg-green-600 text-white{% else %}bg-green-50 hover:bg-green-100 text-green-700{% endif %}">
                     رستوران‌های من
