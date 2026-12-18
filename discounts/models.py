@@ -1,6 +1,7 @@
 from django.db import models
 from django.core.validators import MinValueValidator, MaxValueValidator
 from restaurants.models import Restaurant
+from .managers import DiscountManager
 
 
 class Discount(models.Model):
@@ -39,6 +40,7 @@ class Discount(models.Model):
 
     # تعداد دفعات استفاده‌شده از کد تخفیف
     used_count = models.PositiveIntegerField(default=0)
+    objects = DiscountManager()
 
 
     class Meta:
