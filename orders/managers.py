@@ -6,7 +6,7 @@ import مدل‌های دیگر (مثل OrderItem) را داخل خود متد �
 """
 import logging
 
-from django.db import models
+from django.db import models, transaction
 
 logger = logging.getLogger(__name__)
 
@@ -65,3 +65,49 @@ class OrderManager(models.Manager):
             who, order.pk, old_status, new_status,
         )
         return True
+
+    # ------------------------------------------------------------------
+    # بخش پدرام (سمت مشتری): سفارش‌های مشتری و ثبت سفارش از روی سبد
+    # ------------------------------------------------------------------
+    def for_customer(self, user):
+        """سفارش‌های یک مشتری، جدیدترین اول."""
+        return self._with_details(self.filter(customer=user))
+
+    def create_order(self, customer, restaurant, cart_items, delivery_address,
+                     discount=None, discount_amount=0):
+        """
+        از روی آیتم‌های سبد یک Order و OrderItem ها می‌سازد (در یک تراکنش).
+        cart_items: لیست دیکشنری‌هایی با کلیدهای food، quantity و item_total.
+        قیمت هر غذا در لحظهٔ سفارش روی OrderItem ذخیره می‌شود.
+        """
+        from .models import OrderItem  # داخل متد، برای جلوگیری از circular import
+
+        subtotal = sum(item["item_total"] for item in cart_items)
+
+        with transaction.atomic():
+            order = self.create(
+                customer=customer,
+                restaurant=restaurant,
+                discount=discount,
+                subtotal=subtotal,
+                discount_amount=discount_amount,
+                total_price=subtotal - discount_amount,
+                status=self.model.Status.PENDING,
+                delivery_address=delivery_address,
+            )
+            OrderItem.objects.bulk_create([
+                OrderItem(
+                    order=order,
+                    food=item["food"],
+                    quantity=item["quantity"],
+                    price=item["food"].price,
+                )
+                for item in cart_items
+            ])
+
+        logger.info(
+            "User %s created order #%s for restaurant #%s: %s items, total %s%s",
+            customer, order.pk, restaurant.pk, len(cart_items), order.total_price,
+            f", discount #{discount.pk}" if discount else "",
+        )
+        return order

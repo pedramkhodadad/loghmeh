@@ -1,55 +1,37 @@
+import logging
+
+from django.conf import settings
 from django.contrib import messages
-from django.http import JsonResponse
 from django.contrib.auth.decorators import login_required
 from django.db import transaction
-from django.db.models import F
+from django.http import JsonResponse
 from django.shortcuts import render, redirect, get_object_or_404
-from django.utils import timezone
 from django.views.decorators.http import require_POST
+
 from accounts.decorators import owner_required
 from discounts.models import Discount
-from restaurants.models import Food
-from .models import Order, OrderItem
-from django.conf import settings
 from restaurants.active import get_active_restaurant
+from restaurants.models import Food
+from .cart import Cart
+from .forms import CheckoutForm
+from .models import Order
 
+logger = logging.getLogger(__name__)
+
+
+# =====================================================
+# مشتری: سبد خرید، ثبت سفارش و پیگیری سفارش‌ها
+# =====================================================
 
 def _is_owner(user):
     return user.is_authenticated and user.role == "owner"
 
 
 def _load_cart(request):
-    """
-    سبد را از session می‌خواند و (آیتم‌ها، مجموع) را برمی‌گرداند.
-    غذاهایی که دیگر در دیتابیس نیستند به‌جای ۴۰۴ از سبد حذف می‌شوند.
-    """
-    cart = request.session.get("cart", {})
-    foods = Food.objects.select_related("restaurant").in_bulk(
-        [int(i) for i in cart if str(i).isdigit()]
-    )
+    """(آیتم‌های سبد، مجموع) را برمی‌گرداند و برای غذاهای حذف‌شده پیام می‌دهد."""
+    items, total, removed = Cart(request).load()
 
-    items, total, stale = [], 0, []
-
-    for food_id, quantity in cart.items():
-        food = foods.get(int(food_id)) if str(food_id).isdigit() else None
-
-        if food is None:
-            stale.append(food_id)
-            continue
-
-        item_total = food.price * quantity
-        total += item_total
-        items.append({
-            "food": food,
-            "quantity": quantity,
-            "item_total": item_total,
-        })
-
-    if stale:
-        for key in stale:
-            cart.pop(key, None)
-        request.session["cart"] = cart
-        request.session.modified = True
+    if removed:
         messages.warning(request, "بعضی غذاهای سبد دیگر وجود نداشتند و از سبد حذف شدند.")
 
     return items, total
@@ -74,29 +56,25 @@ def cart_add(request, food_id):
     )
 
     if _is_owner(request.user):
+        logger.warning("Owner %s tried to add food #%s to cart", request.user, food.pk)
         messages.error(request, "حساب صاحب رستوران نمی‌تواند سفارش ثبت کند.")
         return redirect("restaurants:restaurant_detail", pk=food.restaurant_id)
 
-    cart = request.session.get("cart", {})
+    cart = Cart(request)
+    cart_restaurant_id = cart.restaurant_id()
 
-    if cart:
-        first_food = Food.objects.filter(pk=next(iter(cart))).first()
+    if cart_restaurant_id is not None and cart_restaurant_id != food.restaurant_id:
+        logger.info(
+            "User %s: food #%s rejected, cart belongs to restaurant #%s",
+            request.user, food.pk, cart_restaurant_id,
+        )
+        messages.warning(
+            request,
+            "سبد خرید شما شامل غذاهای رستوران دیگری است. ابتدا سبد خرید فعلی را خالی کنید."
+        )
+        return redirect("restaurants:restaurant_detail", pk=food.restaurant_id)
 
-        if first_food is None:
-            cart = {}
-        elif first_food.restaurant_id != food.restaurant_id:
-            messages.warning(
-                request,
-                "سبد خرید شما شامل غذاهای رستوران دیگری است. ابتدا سبد خرید فعلی را خالی کنید."
-            )
-            return redirect("restaurants:restaurant_detail", pk=food.restaurant_id)
-
-    key = str(food.id)
-    cart[key] = cart.get(key, 0) + 1
-
-    request.session["cart"] = cart
-    request.session.modified = True
-
+    cart.add(food)
     messages.success(request, f"{food.name} به سبد خرید اضافه شد.")
 
     return redirect("restaurants:restaurant_detail", pk=food.restaurant_id)
@@ -104,37 +82,13 @@ def cart_add(request, food_id):
 
 @require_POST
 def cart_remove(request, food_id):
-    cart = request.session.get("cart", {})
-    food_id = str(food_id)
-
-    if food_id in cart:
-        del cart[food_id]
-        request.session["cart"] = cart
-        request.session.modified = True
-
+    Cart(request).remove(food_id)
     return redirect("orders:cart")
 
 
 @require_POST
 def cart_update(request, food_id):
-    cart = request.session.get("cart", {})
-    food_id = str(food_id)
-
-    if food_id in cart:
-        action = request.POST.get("action")
-
-        if action == "increase":
-            cart[food_id] += 1
-
-        elif action == "decrease":
-            cart[food_id] -= 1
-
-            if cart[food_id] <= 0:
-                del cart[food_id]
-
-        request.session["cart"] = cart
-        request.session.modified = True
-
+    Cart(request).update(food_id, request.POST.get("action"))
     return redirect("orders:cart")
 
 
@@ -153,56 +107,44 @@ def _checkout_restaurant(cart_items):
     return restaurant, None
 
 
-def _validate_discount(restaurant, code, total_price, lock=False):
-    discounts = Discount.objects
-    if lock:
-        discounts = discounts.select_for_update()
-    discount = discounts.filter(
-        restaurant=restaurant,
-        code__iexact=code,
-        is_active=True,
-        start_date__lte=timezone.now(),
-        end_date__gte=timezone.now(),
-    ).first()
-    if discount is None:
-        return None, 0, "کد تخفیف نامعتبر یا منقضی شده است."
-    if total_price < discount.min_order_amount:
-        return None, 0, (
-            f"حداقل مبلغ سفارش برای این کد تخفیف "
-            f"{discount.min_order_amount:,.0f} تومان است."
-        )
-    if discount.max_uses is not None and discount.used_count >= discount.max_uses:
-        return None, 0, "ظرفیت استفاده از این کد تخفیف تمام شده است."
-    amount = total_price * discount.percentage / 100
-    return discount, amount, None
-
-
 @login_required
 @require_POST
 def check_discount(request):
+    """بررسی کد تخفیف با AJAX، بدون ثبت سفارش و بدون مصرف کد."""
     if _is_owner(request.user):
         return JsonResponse({
             "valid": False,
             "message": "حساب صاحب رستوران نمی‌تواند سفارش ثبت کند.",
         }, status=403)
+
     cart_items, total_price = _load_cart(request)
+
     if not cart_items:
         return JsonResponse({
             "valid": False,
             "message": "سبد خرید شما خالی است.",
         }, status=400)
+
     restaurant, cart_error = _checkout_restaurant(cart_items)
+
     if cart_error:
         return JsonResponse({"valid": False, "message": cart_error}, status=400)
+
     code = request.POST.get("discount_code", "").strip()
+
     if not code:
         return JsonResponse({
             "valid": False,
             "message": "لطفاً کد تخفیف را وارد کنید.",
         }, status=400)
-    discount, amount, error = _validate_discount(restaurant, code, total_price)
+
+    discount, amount, error = Discount.objects.validate_code(restaurant, code, total_price)
+
     if error:
         return JsonResponse({"valid": False, "message": error}, status=400)
+
+    logger.info("User %s previewed discount '%s'", request.user, discount.code)
+
     return JsonResponse({
         "valid": True,
         "message": f"کد تخفیف با موفقیت اعمال شد ({discount.percentage}٪ تخفیف).",
@@ -214,14 +156,20 @@ def check_discount(request):
 @login_required
 def checkout(request):
     if _is_owner(request.user):
+        logger.warning("Owner %s tried to open checkout", request.user)
         messages.error(request, "حساب صاحب رستوران نمی‌تواند سفارش ثبت کند.")
         return redirect("restaurants:restaurant_list")
+
     cart_items, total_price = _load_cart(request)
+
     if not cart_items:
         messages.warning(request, "سبد خرید شما خالی است.")
         return redirect("orders:cart")
+
     restaurant, cart_error = _checkout_restaurant(cart_items)
+
     if cart_error:
+        logger.info("Checkout blocked for user %s: %s", request.user, cart_error)
         messages.error(request, cart_error)
         return redirect("orders:cart")
 
@@ -241,64 +189,100 @@ def checkout(request):
         }, status=status)
 
     if request.method == "POST":
+        form = CheckoutForm(request.POST)
+
+        # مقدارهای وارد‌شده برای نمایش دوباره‌ی فرم (حتی اگر خطا داشته باشد)
         address = request.POST.get("delivery_address", "").strip()
         discount_code = request.POST.get("discount_code", "").strip()
-        if not address:
-            messages.error(request, "لطفاً آدرس تحویل را وارد کنید.")
+
+        if not form.is_valid():
+            logger.info(
+                "Checkout form invalid for user %s: %s",
+                request.user, ",".join(form.errors),
+            )
+            for errors in form.errors.values():
+                for error in errors:
+                    messages.error(request, error)
             return render_checkout(400)
+
+        address = form.cleaned_data["delivery_address"]
+        discount_code = form.cleaned_data["discount_code"]
 
         with transaction.atomic():
             discount = None
+
             if discount_code:
-                discount, discount_amount, error = _validate_discount(
+                discount, discount_amount, error = Discount.objects.validate_code(
                     restaurant, discount_code, total_price, lock=True
                 )
+
                 if error:
                     messages.error(request, error)
                     return render_checkout(400)
-                final_price = total_price - discount_amount
-                Discount.objects.filter(pk=discount.pk).update(
-                    used_count=F("used_count") + 1
-                )
 
-            order = Order.objects.create(
+                final_price = total_price - discount_amount
+                Discount.objects.consume(discount)
+
+            order = Order.objects.create_order(
                 customer=request.user,
                 restaurant=restaurant,
-                discount=discount,
-                subtotal=total_price,
-                discount_amount=discount_amount,
-                total_price=final_price,
-                status=Order.Status.PENDING,
+                cart_items=cart_items,
                 delivery_address=address,
+                discount=discount,
+                discount_amount=discount_amount,
             )
-            for item in cart_items:
-                OrderItem.objects.create(
-                    order=order,
-                    food=item["food"],
-                    quantity=item["quantity"],
-                    price=item["food"].price,
-                )
 
-        request.session["cart"] = {}
+        Cart(request).clear()
         messages.success(request, "سفارش شما با موفقیت ثبت شد.")
-        return redirect("orders:my_orders")
+
+        return redirect("orders:my_order_detail", order_id=order.id)
+
     return render_checkout()
 
 
 @login_required
 def my_orders(request):
-    orders = Order.objects.filter(
-        customer=request.user
-    ).prefetch_related(
-        "items__food"
-    ).select_related(
-        "restaurant"
-    ).order_by("-created_at")
+    orders = Order.objects.for_customer(request.user)
 
     return render(request, "orders/my_orders.html", {
         "orders": orders
     })
 
+
+# مراحل عادی سفارش (برای نوار پیشرفت در جزئیات سفارش مشتری)
+ORDER_PROGRESS = [
+    Order.Status.PENDING,
+    Order.Status.PREPARING,
+    Order.Status.SENT,
+    Order.Status.DELIVERED,
+]
+
+
+@login_required
+def my_order_detail(request, order_id):
+    # فقط سفارش‌های خود مشتری؛ سفارش دیگران ۴۰۴ می‌دهد
+    order = get_object_or_404(Order.objects.for_customer(request.user), pk=order_id)
+
+    steps = None
+    if order.status != Order.Status.CANCELLED:
+        current = ORDER_PROGRESS.index(order.status)
+        steps = [
+            {"label": Order.Status(status).label, "done": index <= current}
+            for index, status in enumerate(ORDER_PROGRESS)
+        ]
+
+    logger.debug("User %s viewed order #%s", request.user, order.pk)
+
+    return render(request, "orders/my_order_detail.html", {
+        "order": order,
+        "order_items": order.items.all(),
+        "steps": steps,
+    })
+
+
+# =====================================================
+# صاحب رستوران: مدیریت سفارش‌های دریافتی
+# =====================================================
 
 
 def _change_status(request, order_id, to_status, ok_msg, err_msg):

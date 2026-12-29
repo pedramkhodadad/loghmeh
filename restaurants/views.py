@@ -1,7 +1,9 @@
+import logging
 from functools import wraps
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
-from django.db.models import Q
+from django.conf import settings
+from django.db.models import Avg, Count, Q
 from django.http import Http404, HttpResponseForbidden
 from django.shortcuts import render, redirect, get_object_or_404
 from django.views.decorators.http import require_POST
@@ -11,6 +13,12 @@ from accounts.decorators import owner_required
 from django.urls import reverse
 from django.utils.http import url_has_allowed_host_and_scheme
 from .active import set_active_restaurant
+
+logger = logging.getLogger(__name__)
+
+# آخرین عبارتی که مشتری جستجو کرده (Cookie، ۳۰ روز)
+LAST_SEARCH_COOKIE = "last_search"
+LAST_SEARCH_COOKIE_AGE = 60 * 60 * 24 * 30
 
 
 def _changed(form):
@@ -23,25 +31,35 @@ def restaurant_list(request):
 
     query = request.GET.get('q', '').strip()
 
-    restaurants = Restaurant.objects.filter(
-        is_active=True
-    )
+    restaurants = Restaurant.objects.search(query)
 
-    if query:
-        restaurants = restaurants.filter(
-            Q(name__icontains=query) |
-            Q(description__icontains=query) |
-            Q(foods__name__icontains=query)
-        ).distinct()
+    # اگر مشتری جستجو نکرده، آخرین جستجوی ذخیره‌شده در Cookie را پیشنهاد بده
+    last_search = '' if 'q' in request.GET else request.COOKIES.get(LAST_SEARCH_COOKIE, '')[:100]
 
-    return render(
+    response = render(
         request,
         'restaurants/restaurant_list.html',        # صفحهٔ مشتری (طراحی پدرام)
         {
             'restaurants': restaurants,
-            'query': query
+            'query': query,
+            'last_search': last_search,
         }
     )
+
+    if 'q' in request.GET:
+        if query:
+            response.set_cookie(
+                LAST_SEARCH_COOKIE,
+                query[:100],
+                max_age=LAST_SEARCH_COOKIE_AGE,
+                httponly=True,
+                samesite='Lax',
+                secure=settings.SESSION_COOKIE_SECURE,
+            )
+        else:
+            response.delete_cookie(LAST_SEARCH_COOKIE)
+
+    return response
 
 
 def restaurant_detail(request, pk):
@@ -52,9 +70,9 @@ def restaurant_detail(request, pk):
     if not restaurant.is_active and request.user != restaurant.owner:
         raise Http404
 
-    foods = restaurant.foods.filter(
-        is_available=True
-    )
+    foods = Food.objects.available_for(restaurant)
+
+    logger.debug("User %s viewed restaurant #%s", request.user, restaurant.pk)
 
     return render(
         request,
@@ -66,6 +84,36 @@ def restaurant_detail(request, pk):
     )
 
 
+def food_detail(request, restaurant_id, food_id):
+    """صفحهٔ جزئیات یک غذا برای مشتری (همراه با امتیاز و نظرها)."""
+
+    food = get_object_or_404(
+        Food.objects.select_related('restaurant'),
+        pk=food_id,
+        restaurant_id=restaurant_id,
+    )
+    restaurant = food.restaurant
+
+    # رستوران غیرفعال فقط برای صاحبش قابل مشاهده است
+    if not restaurant.is_active and request.user != restaurant.owner:
+        raise Http404
+
+    reviews = food.reviews.select_related('user').order_by('-created_at')
+    stats = reviews.aggregate(average=Avg('rating'), count=Count('id'))
+
+    logger.debug("User %s viewed food #%s", request.user, food.pk)
+
+    return render(
+        request,
+        'restaurants/food_detail.html',
+        {
+            'food': food,
+            'restaurant': restaurant,
+            'reviews': reviews,
+            'average_rating': stats['average'],
+            'reviews_count': stats['count'],
+        }
+    )
 
 
 @owner_required

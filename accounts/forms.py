@@ -22,3 +22,18 @@ class RegisterForm(UserCreationForm):
             user.save()
 
         return user
+
+
+class LoginForm(forms.Form):
+    """فرم ورود (مشتری و صاحب رستوران). خود احراز هویت در view انجام می‌شود."""
+
+    username = forms.CharField(
+        label="نام کاربری",
+        error_messages={"required": "نام کاربری را وارد کنید."},
+    )
+    password = forms.CharField(
+        label="رمز عبور",
+        strip=False,
+        widget=forms.PasswordInput,
+        error_messages={"required": "رمز عبور را وارد کنید."},
+    )

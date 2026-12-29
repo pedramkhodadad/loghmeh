@@ -52,6 +52,31 @@ class RestaurantManager(models.Manager):
         logger.info("User %s deleted restaurant #%s '%s'", owner, pk, name)
         return True
 
+    # ------------------------------------------------------------------
+    # بخش پدرام (سمت مشتری): نمایش و جستجوی عمومی رستوران‌ها
+    # ------------------------------------------------------------------
+    def active(self):
+        """رستوران‌های فعال (قابل نمایش برای مشتری)."""
+        return self.filter(is_active=True)
+
+    def search(self, query):
+        """
+        جستجو بین رستوران‌های فعال: نام رستوران، توضیحات یا نام غذاهای منو.
+        اگر query خالی باشد همهٔ رستوران‌های فعال برمی‌گردد.
+        """
+        queryset = self.active()
+        query = (query or "").strip()
+        if query:
+            queryset = queryset.filter(
+                models.Q(name__icontains=query)
+                | models.Q(description__icontains=query)
+                | models.Q(foods__name__icontains=query)
+            ).distinct()
+        if query:
+            logger.debug("Restaurant search for %r", query)
+        return queryset
+
+
 class FoodManager(models.Manager):
     def for_restaurant(self, restaurant):
         """کل منوی یک رستوران (موجود و ناموجود)."""
@@ -100,3 +125,10 @@ class FoodManager(models.Manager):
             food.restaurant.owner, food.pk, food.is_available,
         )
         return food
+
+    # ------------------------------------------------------------------
+    # بخش پدرام (سمت مشتری): منوی عمومی
+    # ------------------------------------------------------------------
+    def available_for(self, restaurant):
+        """فقط غذاهای موجود یک رستوران (آنچه مشتری در منو می‌بیند)."""
+        return self.filter(restaurant=restaurant, is_available=True)

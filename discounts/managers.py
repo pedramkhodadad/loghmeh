@@ -69,3 +69,54 @@ class DiscountManager(models.Manager):
             discount.restaurant.owner, discount.pk, discount.is_active,
         )
         return discount
+
+    # ------------------------------------------------------------------
+    # بخش پدرام (سمت مشتری): اعتبارسنجی و مصرف کد تخفیف هنگام تسویه حساب
+    # ------------------------------------------------------------------
+    def validate_code(self, restaurant, code, total_price, lock=False):
+        """
+        کد تخفیف را برای یک رستوران و مبلغ سبد بررسی می‌کند.
+
+        خروجی: (discount, discount_amount, error)
+        اگر کد معتبر نباشد discount=None و error یک پیام فارسی است.
+        lock=True ردیف کد را قفل می‌کند (فقط داخل transaction.atomic)؛
+        تا دو سفارش هم‌زمان از سقف max_uses رد نشوند.
+        """
+        queryset = self.select_for_update() if lock else self.all()
+        now = timezone.now()
+        discount = queryset.filter(
+            restaurant=restaurant,
+            code__iexact=code,
+            is_active=True,
+            start_date__lte=now,
+            end_date__gte=now,
+        ).first()
+
+        if discount is None:
+            logger.info(
+                "Discount code %r rejected for restaurant #%s: invalid or expired",
+                code, restaurant.pk,
+            )
+            return None, 0, "کد تخفیف نامعتبر یا منقضی شده است."
+
+        if total_price < discount.min_order_amount:
+            logger.info(
+                "Discount '%s' rejected: total %s below minimum %s",
+                discount.code, total_price, discount.min_order_amount,
+            )
+            return None, 0, (
+                f"حداقل مبلغ سفارش برای این کد تخفیف "
+                f"{discount.min_order_amount:,.0f} تومان است."
+            )
+
+        if discount.max_uses is not None and discount.used_count >= discount.max_uses:
+            logger.info("Discount '%s' rejected: usage limit reached", discount.code)
+            return None, 0, "ظرفیت استفاده از این کد تخفیف تمام شده است."
+
+        amount = total_price * discount.percentage / 100
+        return discount, amount, None
+
+    def consume(self, discount):
+        """یک بار استفاده از کد را ثبت می‌کند (به‌صورت اتمیک با F)."""
+        self.filter(pk=discount.pk).update(used_count=models.F("used_count") + 1)
+        logger.info("Discount #%s '%s' used once", discount.pk, discount.code)

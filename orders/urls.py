@@ -12,6 +12,7 @@ urlpatterns = [
     path('checkout/', views.checkout, name='checkout'),
     path('checkout/check-discount/', views.check_discount, name='check_discount'),
     path('my-orders/', views.my_orders, name='my_orders'),
+    path('my-orders/<int:order_id>/', views.my_order_detail, name='my_order_detail'),
 
     # ---------- صاحب رستوران: مدیریت سفارش‌ها ----------
     path('owner/', views.restaurant_order_list, name='restaurant_order_list'),
