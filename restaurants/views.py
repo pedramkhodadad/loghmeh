@@ -13,6 +13,11 @@ from django.utils.http import url_has_allowed_host_and_scheme
 from .active import set_active_restaurant
 
 
+def _changed(form):
+    """Return only validated fields changed by the submitted form."""
+    return {name: form.cleaned_data[name] for name in form.changed_data}
+
+
 
 def restaurant_list(request):
 
@@ -169,11 +174,12 @@ def restaurant_delete(request, pk):
         owner=request.user
     )
 
-    if Restaurant.objects.delete_restaurant(restaurant):
-        messages.success(request, 'رستوران حذف شد.')
-    else:
-        messages.error(request, 'این رستوران سفارش ثبت‌شده دارد و قابل حذف نیست. می‌توانید آن را غیرفعال کنید.')
-    return redirect('restaurants:restaurant_owner_list')
+    if request.method == 'POST':
+        if Restaurant.objects.delete_restaurant(restaurant):
+            messages.success(request, 'رستوران حذف شد.')
+        else:
+            messages.error(request, 'این رستوران سفارش ثبت‌شده دارد و قابل حذف نیست. می‌توانید آن را غیرفعال کنید.')
+        return redirect('restaurants:restaurant_owner_list')
 
     return render(
         request,
@@ -313,14 +319,15 @@ def food_delete(request, restaurant_id, food_id):
         restaurant__owner=request.user
     )
 
-    if Food.objects.delete_food(food):
-        messages.success(request, 'غذا حذف شد.')
-    else:
-        messages.error(
+    if request.method == 'POST':
+        if Food.objects.delete_food(food):
+            messages.success(request, 'غذا حذف شد.')
+        else:
+            messages.error(
                 request,
-                'این غذا در سفارش‌های قبلی استفاده شده و قابل حذف نیست. آن را ناموجود کنید.')
-
-    return redirect(
+                'این غذا در سفارش‌های قبلی استفاده شده و قابل حذف نیست. آن را ناموجود کنید.'
+            )
+        return redirect(
             'restaurants:food_list',
             restaurant_id=restaurant_id
         )
