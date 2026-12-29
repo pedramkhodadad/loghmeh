@@ -22,10 +22,15 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 
 # SECURITY WARNING: keep the secret key used in production secret!
 # در محیط واقعی حتماً DJANGO_SECRET_KEY را به‌صورت متغیر محیطی تنظیم کنید.
-SECRET_KEY = os.environ.get(
-    "DJANGO_SECRET_KEY",
-    "django-insecure-f_lz1)ao4sfai(#17ovn64tl3p^)$0=e@5!2=#9@c8yi9d#4tc",
-)
+SECRET_KEY = os.environ.get("DJANGO_SECRET_KEY")
+if not SECRET_KEY:
+    if os.environ.get("DJANGO_DEBUG", "1") != "1":
+        from django.core.exceptions import ImproperlyConfigured
+        raise ImproperlyConfigured(
+            "DJANGO_SECRET_KEY must be set when DJANGO_DEBUG is disabled."
+        )
+    # Development-only fallback; never use this key in production.
+    SECRET_KEY = "django-insecure-development-only-change-me"
 
 # SECURITY WARNING: don't run with debug turned on in production!
 # پیش‌فرض برای توسعه روشن است؛ در سرور DJANGO_DEBUG=0 بگذارید.
