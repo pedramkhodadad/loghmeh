@@ -62,6 +62,12 @@ urlpatterns = [
     ),
 
     path(
+        '<int:restaurant_id>/foods/<int:food_id>/',
+        views.food_detail,
+        name='food_detail'
+    ),
+
+    path(
         '<int:restaurant_id>/foods/<int:food_id>/edit/',
         views.food_update,
         name='food_update'

@@ -1,10 +1,14 @@
+import logging
+
 from django.contrib.auth import authenticate, login as auth_login, logout
 from django.shortcuts import render, redirect
 from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.decorators.http import require_POST
 
-from .forms import RegisterForm
+from .forms import LoginForm, RegisterForm
 from .models import User
+
+logger = logging.getLogger(__name__)
 
 
 def _home_for(user):
@@ -33,7 +37,13 @@ def register_view(request):
         if form.is_valid():
             user = form.save()
             auth_login(request, user)
+            logger.info("New customer registered: %r (id=%s)", user.username, user.pk)
             return redirect(_safe_next(request) or _home_for(user))
+
+        logger.info(
+            "Registration failed for %r: invalid fields %s",
+            request.POST.get("username", ""), ",".join(form.errors),
+        )
     else:
         form = RegisterForm()
 
@@ -45,25 +55,43 @@ def _login(request, *, owner):
     error = None
 
     if request.method == "POST":
-        user = authenticate(
-            request,
-            username=request.POST.get("username"),
-            password=request.POST.get("password"),
-        )
+        form = LoginForm(request.POST)
 
-        if user is None:
-            error = "نام کاربری یا رمز عبور اشتباه است."
+        if not form.is_valid():
+            error = next(iter(form.errors.values()))[0]
         else:
-            is_owner = user.role == User.Role.OWNER
+            username = form.cleaned_data["username"]
+            user = authenticate(
+                request,
+                username=username,
+                password=form.cleaned_data["password"],
+            )
 
-            # نقش فقط بعد از درست بودن رمز بررسی می‌شود، پس چیزی لو نمی‌رود.
-            if owner and not is_owner:
-                error = "این حساب، حساب صاحب رستوران نیست. از صفحه‌ی ورود مشتریان وارد شوید."
-            elif not owner and is_owner:
-                error = "این حساب متعلق به صاحب رستوران است. از «ورود صاحب رستوران» وارد شوید."
+            if user is None:
+                logger.warning(
+                    "Failed login for %r (owner login page: %s)", username, owner
+                )
+                error = "نام کاربری یا رمز عبور اشتباه است."
             else:
-                auth_login(request, user)
-                return redirect(_safe_next(request) or _home_for(user))
+                is_owner = user.role == User.Role.OWNER
+
+                # نقش فقط بعد از درست بودن رمز بررسی می‌شود، پس چیزی لو نمی‌رود.
+                if owner and not is_owner:
+                    logger.warning(
+                        "Customer %r tried the owner login page", user.username
+                    )
+                    error = "این حساب، حساب صاحب رستوران نیست. از صفحه‌ی ورود مشتریان وارد شوید."
+                elif not owner and is_owner:
+                    logger.warning(
+                        "Owner %r tried the customer login page", user.username
+                    )
+                    error = "این حساب متعلق به صاحب رستوران است. از «ورود صاحب رستوران» وارد شوید."
+                else:
+                    auth_login(request, user)
+                    logger.info(
+                        "User %r logged in (role=%s)", user.username, user.role
+                    )
+                    return redirect(_safe_next(request) or _home_for(user))
 
     return render(request, "accounts/login.html", {
         "error": error,
@@ -82,5 +110,7 @@ def owner_login_view(request):
 
 @require_POST
 def logout_view(request):
+    if request.user.is_authenticated:
+        logger.info("User %r logged out", request.user.username)
     logout(request)
     return redirect("restaurants:restaurant_list")

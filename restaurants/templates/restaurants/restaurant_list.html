@@ -114,6 +114,16 @@
             </p>
         {% endif %}
 
+        {% if last_search and not query %}
+            <p class="text-gray-500 text-sm mb-6">
+                آخرین جستجوی شما:
+                <a href="{% url 'restaurants:restaurant_list' %}?q={{ last_search|urlencode }}"
+                   class="text-green-600 font-bold hover:underline">
+                    {{ last_search }}
+                </a>
+            </p>
+        {% endif %}
+
         {% if restaurants %}
 
             <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
