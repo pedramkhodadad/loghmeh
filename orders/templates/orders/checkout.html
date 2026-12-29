@@ -104,7 +104,7 @@
 
                             <div class="flex justify-between text-sm">
                                 <span class="text-gray-500">تخفیف</span>
-                                <span class="font-bold text-green-600">
+                                <span id="discount-amount" class="font-bold text-green-600">
                                     {{ discount_amount|floatformat:"0g" }} تومان
                                 </span>
                             </div>
@@ -114,7 +114,7 @@
                                     مبلغ نهایی
                                 </span>
 
-                                <span class="text-xl font-extrabold text-green-600">
+                                <span id="final-price" class="text-xl font-extrabold text-green-600">
                                     {{ final_price|default:total_price|floatformat:"0g" }} تومان
                                 </span>
                             </div>
@@ -139,6 +139,20 @@
         const checkButton = document.getElementById("check-discount");
         const discountInput = document.getElementById("discount-code");
         const feedback = document.getElementById("discount-feedback");
+        const discountAmount = document.getElementById("discount-amount");
+        const finalPrice = document.getElementById("final-price");
+        const originalTotal = Number("{{ total_price }}");
+
+        // If the code changes, clear the previous preview until it is checked again.
+        discountInput.addEventListener("input", () => {
+            discountAmount.textContent =
+                originalTotal === 0 ? "۰ تومان" :
+                originalTotal.toLocaleString("fa-IR") + " تومان";
+            finalPrice.textContent =
+                originalTotal.toLocaleString("fa-IR") + " تومان";
+            feedback.textContent = "";
+            feedback.className = "mt-3 text-sm";
+        });
 
         checkButton.addEventListener("click", async () => {
             feedback.textContent = "";
@@ -171,6 +185,10 @@
                     Number(data.discount_amount).toLocaleString("fa-IR") +
                     " تومان؛ مبلغ نهایی: " +
                     Number(data.final_price).toLocaleString("fa-IR") + " تومان.";
+                discountAmount.textContent =
+                    Number(data.discount_amount).toLocaleString("fa-IR") + " تومان";
+                finalPrice.textContent =
+                    Number(data.final_price).toLocaleString("fa-IR") + " تومان";
                 feedback.classList.add("text-green-600");
             } catch (error) {
                 feedback.textContent = error.message;
