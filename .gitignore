@@ -21,3 +21,7 @@ npm-debug.log*
 
 # Tailwind generated CSS
 static/css/output.css
+
+#logs
+logs/
+*.log

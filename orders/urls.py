@@ -10,6 +10,7 @@ urlpatterns = [
     path('cart/remove/<int:food_id>/', views.cart_remove, name='cart_remove'),
     path('cart/update/<int:food_id>/', views.cart_update, name='cart_update'),
     path('checkout/', views.checkout, name='checkout'),
+    path('checkout/check-discount/', views.check_discount, name='check_discount'),
     path('my-orders/', views.my_orders, name='my_orders'),
 
     # ---------- صاحب رستوران: مدیریت سفارش‌ها ----------

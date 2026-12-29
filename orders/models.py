@@ -2,8 +2,7 @@ from django.conf import settings
 from django.db import models
 from restaurants.models import Restaurant, Food
 from discounts.models import Discount
-
-
+from .managers import OrderManager
 class Order(models.Model):
 
     class Status(models.TextChoices):
@@ -43,6 +42,7 @@ class Order(models.Model):
 
     subtotal = models.DecimalField(max_digits=12, decimal_places=2, default=0)
     discount_amount = models.DecimalField(max_digits=12, decimal_places=2, default=0)
+    objects = OrderManager()
 
     def __str__(self):
         return f'Order #{self.id}'

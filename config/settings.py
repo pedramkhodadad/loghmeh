@@ -22,10 +22,15 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 
 # SECURITY WARNING: keep the secret key used in production secret!
 # در محیط واقعی حتماً DJANGO_SECRET_KEY را به‌صورت متغیر محیطی تنظیم کنید.
-SECRET_KEY = os.environ.get(
-    "DJANGO_SECRET_KEY",
-    "django-insecure-f_lz1)ao4sfai(#17ovn64tl3p^)$0=e@5!2=#9@c8yi9d#4tc",
-)
+SECRET_KEY = os.environ.get("DJANGO_SECRET_KEY")
+if not SECRET_KEY:
+    if os.environ.get("DJANGO_DEBUG", "1") != "1":
+        from django.core.exceptions import ImproperlyConfigured
+        raise ImproperlyConfigured(
+            "DJANGO_SECRET_KEY must be set when DJANGO_DEBUG is disabled."
+        )
+    # Development-only fallback; never use this key in production.
+    SECRET_KEY = "django-insecure-development-only-change-me"
 
 # SECURITY WARNING: don't run with debug turned on in production!
 # پیش‌فرض برای توسعه روشن است؛ در سرور DJANGO_DEBUG=0 بگذارید.
@@ -62,6 +67,7 @@ MIDDLEWARE = [
     "django.contrib.auth.middleware.AuthenticationMiddleware",
     "django.contrib.messages.middleware.MessageMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
+    "restaurants.middleware.access_denied_log_middleware",
 ]
 
 ROOT_URLCONF = "config.urls"
@@ -76,6 +82,7 @@ TEMPLATES = [
                 "django.template.context_processors.request",
                 "django.contrib.auth.context_processors.auth",
                 "django.contrib.messages.context_processors.messages",
+                "restaurants.context_processors.owner_panel",
             ],
         },
     },
@@ -150,3 +157,80 @@ AUTH_USER_MODEL = 'accounts.User'
 MEDIA_URL = '/media/'
 MEDIA_ROOT = BASE_DIR / 'media'
 LOGIN_URL = "accounts:login"
+# ---------------------------------------------------------------------------
+# Logging
+# ---------------------------------------------------------------------------
+
+LOG_DIR = BASE_DIR / "logs"
+LOG_DIR.mkdir(exist_ok=True)
+
+LOG_LEVEL = os.environ.get("DJANGO_LOG_LEVEL", "DEBUG" if DEBUG else "INFO")
+
+LOG_APPS = ["accounts", "restaurants", "orders", "discounts", "reviews"]
+
+
+def _file_handler(filename, level=LOG_LEVEL):
+    return {
+        "class": "logging.FileHandler",
+        "filename": str(LOG_DIR / filename),
+        "formatter": "verbose",
+        "level": level,
+        "encoding": "utf-8",
+    }
+
+
+LOGGING = {
+    "version": 1,
+    "disable_existing_loggers": False,
+    "formatters": {
+        "verbose": {
+            "format": "{asctime} [{levelname}] {name}: {message}",
+            "style": "{",
+            "datefmt": "%Y-%m-%d %H:%M:%S",
+        },
+        "simple": {
+            "format": "[{levelname}] {name}: {message}",
+            "style": "{",
+        },
+    },
+    "handlers": {
+        "console": {
+            "class": "logging.StreamHandler",
+            "formatter": "simple",
+            "level": LOG_LEVEL,
+        },
+        # خطاهای خود جنگو (مثلاً 500) در logs/django.log
+        "django_file": _file_handler("django.log", "WARNING"),
+        # یک فایل جدا برای هر اپ
+        **{f"{app}_file": _file_handler(f"{app}.log") for app in LOG_APPS},
+    },
+    "loggers": {
+        "django": {
+            "handlers": ["console", "django_file"],
+            "level": "INFO",
+            "propagate": False,
+        },
+        **{
+            app: {
+                "handlers": ["console", f"{app}_file"],
+                "level": LOG_LEVEL,
+                "propagate": False,
+            }
+            for app in LOG_APPS
+        },
+    },
+}
+
+
+# ---------------------------------------------------------------------------
+# Session & Cookie (تنظیمات امنیتی)
+# ---------------------------------------------------------------------------
+SESSION_COOKIE_AGE = 60 * 60 * 24 
+SESSION_EXPIRE_AT_BROWSER_CLOSE = True
+SESSION_COOKIE_HTTPONLY = True
+SESSION_COOKIE_SAMESITE = "Lax"
+SESSION_COOKIE_SECURE = not DEBUG  
+
+CSRF_COOKIE_HTTPONLY = True
+CSRF_COOKIE_SAMESITE = "Lax"
+CSRF_COOKIE_SECURE = not DEBUG

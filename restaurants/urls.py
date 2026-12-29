@@ -14,6 +14,12 @@ urlpatterns = [
     ),
 
     path(
+        'select/',
+        views.restaurant_select,
+        name='restaurant_select'
+    ), 
+    
+    path(
         '',
         views.restaurant_list,
         name='restaurant_list'
