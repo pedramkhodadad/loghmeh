@@ -33,7 +33,7 @@ class DiscountManager(models.Manager):
         """کدهای فعال که الان در بازه زمانی معتبرند."""
         now = timezone.now()
         queryset = self.filter(
-            is_active=True, start_datelte=now, end_dategte=now
+            is_active=True, start_date__lte=now, end_date__gte=now
         )
         if restaurant is not None:
             queryset = queryset.filter(restaurant=restaurant)
