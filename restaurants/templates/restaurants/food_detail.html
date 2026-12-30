@@ -5,22 +5,21 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>{{ food.name }} | {{ restaurant.name }} | لقمه</title>
 
-    {% load static %}
-    <link rel="stylesheet" href="{% static 'css/output.css' %}">
+    {% include 'partials/theme_head.html' %}
 </head>
 
-<body class="bg-gray-50 min-h-screen">
+<body class="bg-page text-fg min-h-screen">
 {% include 'partials/messages.html' %}
 
-    <header class="bg-white shadow-sm">
+    <header class="bg-card shadow-sm">
         <div class="max-w-5xl mx-auto px-6 py-5 flex justify-between items-center">
             <a href="{% url 'restaurants:restaurant_detail' restaurant.pk %}"
-               class="text-green-600 font-bold hover:text-green-700">
+               class="text-brand-text font-bold hover:text-brand-hover">
                 بازگشت به منوی {{ restaurant.name }}
             </a>
 
             <a href="{% url 'orders:cart' %}"
-               class="bg-green-50 hover:bg-green-100 text-green-700 font-bold px-5 py-2 rounded-xl transition">
+               class="bg-brand/10 hover:bg-brand/20 text-brand-text font-bold px-5 py-2 rounded-xl transition">
                 🛒 سبد خرید
             </a>
         </div>
@@ -28,53 +27,53 @@
 
     <main class="max-w-5xl mx-auto px-6 py-10 space-y-8">
 
-        <section class="bg-white rounded-2xl shadow-sm overflow-hidden grid grid-cols-1 md:grid-cols-2">
+        <section class="bg-card rounded-2xl shadow-sm overflow-hidden grid grid-cols-1 md:grid-cols-2">
 
             {% if food.image %}
                 <img src="{{ food.image.url }}"
                      alt="{{ food.name }}"
                      class="w-full h-72 md:h-full object-cover">
             {% else %}
-                <div class="w-full h-72 md:h-full bg-green-50 flex items-center justify-center">
-                    <span class="text-green-600 font-bold">تصویر غذا</span>
+                <div class="w-full h-72 md:h-full bg-brand/10 flex items-center justify-center">
+                    <span class="text-brand-text font-bold">تصویر غذا</span>
                 </div>
             {% endif %}
 
             <div class="p-8 flex flex-col">
 
-                <h1 class="text-3xl font-extrabold text-gray-800 mb-3">
+                <h1 class="text-3xl font-extrabold text-fg mb-3">
                     {{ food.name }}
                 </h1>
 
-                <p class="text-sm text-gray-500 mb-4">
+                <p class="text-sm text-muted mb-4">
                     از رستوران
                     <a href="{% url 'restaurants:restaurant_detail' restaurant.pk %}"
-                       class="text-green-600 font-bold hover:underline">
+                       class="text-brand-text font-bold hover:underline">
                         {{ restaurant.name }}
                     </a>
                 </p>
 
                 {% if reviews_count %}
-                    <p class="text-sm text-yellow-600 font-bold mb-4">
+                    <p class="text-sm text-warn-text font-bold mb-4">
                         ⭐ {{ average_rating|floatformat:1 }} از ۵
-                        <span class="text-gray-400 font-normal">({{ reviews_count }} نظر)</span>
+                        <span class="text-muted font-normal">({{ reviews_count }} نظر)</span>
                     </p>
                 {% endif %}
 
-                <p class="text-gray-600 leading-8 mb-6">
+                <p class="text-muted leading-8 mb-6">
                     {{ food.description|default:"توضیحاتی ثبت نشده است." }}
                 </p>
 
                 <div class="mt-auto">
                     <div class="flex items-center justify-between mb-5">
-                        <span class="text-2xl font-extrabold text-green-600">
+                        <span class="text-2xl font-extrabold text-brand-text">
                             {{ food.price|floatformat:"0g" }} تومان
                         </span>
 
                         {% if food.is_available %}
-                            <span class="text-xs text-green-600 bg-green-50 px-3 py-1 rounded-full">موجود</span>
+                            <span class="text-xs text-ok-text bg-ok/10 px-3 py-1 rounded-full">موجود</span>
                         {% else %}
-                            <span class="text-xs text-red-600 bg-red-50 px-3 py-1 rounded-full">ناموجود</span>
+                            <span class="text-xs text-danger-text bg-danger/10 px-3 py-1 rounded-full">ناموجود</span>
                         {% endif %}
                     </div>
 
@@ -82,12 +81,12 @@
                         <form method="POST" action="{% url 'orders:cart_add' food.id %}">
                             {% csrf_token %}
                             <button type="submit"
-                                    class="w-full bg-green-600 hover:bg-green-700 text-white font-bold py-3 rounded-xl transition">
+                                    class="w-full bg-brand hover:bg-brand-hover text-on-brand font-bold py-3 rounded-xl transition">
                                 افزودن به سبد خرید
                             </button>
                         </form>
                     {% else %}
-                        <p class="text-center text-gray-400 text-sm">
+                        <p class="text-center text-muted text-sm">
                             این غذا فعلاً قابل سفارش نیست.
                         </p>
                     {% endif %}
@@ -96,26 +95,26 @@
             </div>
         </section>
 
-        <section class="bg-white rounded-2xl shadow-sm p-8">
-            <h2 class="text-xl font-extrabold text-gray-800 mb-6">
+        <section class="bg-card rounded-2xl shadow-sm p-8">
+            <h2 class="text-xl font-extrabold text-fg mb-6">
                 نظر مشتریان
             </h2>
 
             {% for review in reviews %}
-                <div class="border-b border-gray-100 last:border-0 py-4">
+                <div class="border-b border-line last:border-0 py-4">
                     <div class="flex justify-between items-center mb-2">
-                        <span class="font-bold text-gray-700">{{ review.user.username }}</span>
-                        <span class="text-sm text-yellow-600 font-bold">⭐ {{ review.rating }} از ۵</span>
+                        <span class="font-bold text-fg">{{ review.user.username }}</span>
+                        <span class="text-sm text-warn-text font-bold">⭐ {{ review.rating }} از ۵</span>
                     </div>
 
                     {% if review.comment %}
-                        <p class="text-gray-600 text-sm leading-7">{{ review.comment }}</p>
+                        <p class="text-muted text-sm leading-7">{{ review.comment }}</p>
                     {% endif %}
 
-                    <p class="text-xs text-gray-400 mt-2">{{ review.created_at|date:"Y/m/d" }}</p>
+                    <p class="text-xs text-muted mt-2">{{ review.created_at|date:"Y/m/d" }}</p>
                 </div>
             {% empty %}
-                <p class="text-gray-400 text-sm">هنوز نظری برای این غذا ثبت نشده است.</p>
+                <p class="text-muted text-sm">هنوز نظری برای این غذا ثبت نشده است.</p>
             {% endfor %}
         </section>
 

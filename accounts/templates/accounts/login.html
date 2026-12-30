@@ -5,39 +5,38 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>{% if owner %}ورود صاحب رستوران{% else %}ورود به لقمه{% endif %}</title>
 
-    {% load static %}
-    <link rel="stylesheet" href="{% static 'css/output.css' %}">
+    {% include 'partials/theme_head.html' %}
 </head>
 
-<body class="min-h-screen bg-gray-50 flex items-center justify-center p-4">
+<body class="min-h-screen bg-page text-fg flex items-center justify-center p-4">
 
     <div class="w-full max-w-md">
 
         <!-- دکمه‌ی بازگشت به صفحه‌ی رستوران‌ها -->
         <div class="mb-6">
             <a href="{% url 'restaurants:restaurant_list' %}"
-               class="inline-flex items-center gap-2 text-sm font-bold text-gray-600 hover:text-green-600 bg-white border border-gray-200 hover:border-green-300 px-4 py-2 rounded-xl transition">
+               class="inline-flex items-center gap-2 text-sm font-bold text-muted hover:text-brand-hover bg-card border border-line hover:border-brand/50 px-4 py-2 rounded-xl transition">
                 <span>→</span>
                 <span>بازگشت به رستوران‌ها</span>
             </a>
         </div>
 
         <div class="text-center mb-8">
-            <h1 class="text-4xl font-extrabold {% if owner %}text-blue-600{% else %}text-green-600{% endif %} mb-2">
+            <h1 class="text-4xl font-extrabold {% if owner %}text-fg{% else %}text-brand-text{% endif %} mb-2">
                 لقمه
             </h1>
-            <p class="text-gray-500">
+            <p class="text-muted">
                 {% if owner %}پنل مدیریت رستوران{% else %}خوش برگشتی!{% endif %}
             </p>
         </div>
 
-        <div class="bg-white rounded-2xl shadow-lg p-8">
+        <div class="bg-card rounded-2xl shadow-lg p-8">
 
-            <h2 class="text-2xl font-bold text-gray-800 mb-2">
+            <h2 class="text-2xl font-bold text-fg mb-2">
                 {% if owner %}ورود صاحب رستوران{% else %}ورود به حساب کاربری{% endif %}
             </h2>
 
-            <p class="text-sm text-gray-500 mb-6">
+            <p class="text-sm text-muted mb-6">
                 {% if owner %}
                     برای مدیریت رستوران، منو و سفارش‌ها وارد شوید.
                 {% else %}
@@ -46,7 +45,7 @@
             </p>
 
             {% if error %}
-                <div class="bg-red-50 text-red-600 text-sm p-3 rounded-lg mb-5">
+                <div class="bg-danger/10 text-danger-text text-sm p-3 rounded-lg mb-5">
                     {{ error }}
                 </div>
             {% endif %}
@@ -56,7 +55,7 @@
                 <input type="hidden" name="next" value="{{ next }}">
 
                 <div>
-                    <label class="block text-sm font-medium text-gray-700 mb-2">
+                    <label class="block text-sm font-medium text-fg mb-2">
                         نام کاربری
                     </label>
 
@@ -64,13 +63,13 @@
                         type="text"
                         name="username"
                         required
-                        class="w-full border border-gray-300 rounded-xl px-4 py-3 outline-none focus:border-green-500 focus:ring-2 focus:ring-green-100 transition"
+                        class="w-full border border-line rounded-xl px-4 py-3 outline-none focus:border-brand focus:ring-2 focus:ring-brand/20 transition"
                         placeholder="نام کاربری خود را وارد کنید"
                     >
                 </div>
 
                 <div>
-                    <label class="block text-sm font-medium text-gray-700 mb-2">
+                    <label class="block text-sm font-medium text-fg mb-2">
                         رمز عبور
                     </label>
 
@@ -78,26 +77,26 @@
                         type="password"
                         name="password"
                         required
-                        class="w-full border border-gray-300 rounded-xl px-4 py-3 outline-none focus:border-green-500 focus:ring-2 focus:ring-green-100 transition"
+                        class="w-full border border-line rounded-xl px-4 py-3 outline-none focus:border-brand focus:ring-2 focus:ring-brand/20 transition"
                         placeholder="رمز عبور خود را وارد کنید"
                     >
                 </div>
 
                 <button
                     type="submit"
-                    class="w-full {% if owner %}bg-blue-600 hover:bg-blue-700{% else %}bg-green-600 hover:bg-green-700{% endif %} text-white font-bold py-3 rounded-xl transition duration-200"
+                    class="w-full {% if owner %}bg-ink text-page hover:opacity-90{% else %}bg-brand text-on-brand hover:bg-brand-hover{% endif %} font-bold py-3 rounded-xl transition duration-200"
                 >
                     {% if owner %}ورود به پنل رستوران{% else %}ورود{% endif %}
                 </button>
 
             </form>
 
-            <div class="text-center mt-6 text-sm text-gray-600 space-y-3">
+            <div class="text-center mt-6 text-sm text-muted space-y-3">
                 {% if owner %}
                     <p>
                         مشتری هستید؟
                         <a href="{% url 'accounts:login' %}"
-                           class="text-green-600 font-bold hover:text-green-700">
+                           class="text-brand-text font-bold hover:text-brand-hover">
                             ورود مشتریان
                         </a>
                     </p>
@@ -105,14 +104,14 @@
                     <p>
                         حساب کاربری ندارید؟
                         <a href="{% url 'accounts:register' %}"
-                           class="text-green-600 font-bold hover:text-green-700">
+                           class="text-brand-text font-bold hover:text-brand-hover">
                             ثبت‌نام کنید
                         </a>
                     </p>
-                    <p class="pt-3 border-t border-gray-100">
+                    <p class="pt-3 border-t border-line">
                         صاحب رستوران هستید؟
                         <a href="{% url 'accounts:owner_login' %}"
-                           class="text-blue-600 font-bold hover:text-blue-700">
+                           class="text-fg font-bold hover:text-fg">
                             ورود صاحب رستوران
                         </a>
                     </p>

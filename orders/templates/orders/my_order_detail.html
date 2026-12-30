@@ -5,21 +5,21 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>سفارش شماره {{ order.id }} | لقمه</title>
 
-    {% load static order_filters %}
-    <link rel="stylesheet" href="{% static 'css/output.css' %}">
+    {% load order_filters %}
+    {% include 'partials/theme_head.html' %}
 </head>
 
-<body class="bg-gray-50 min-h-screen">
+<body class="bg-page text-fg min-h-screen">
 {% include 'partials/messages.html' %}
 
-    <header class="bg-white shadow-sm">
+    <header class="bg-card shadow-sm">
         <div class="max-w-5xl mx-auto px-6 py-5 flex justify-between items-center">
             <a href="{% url 'orders:my_orders' %}"
-               class="text-green-600 font-bold hover:text-green-700">
+               class="text-brand-text font-bold hover:text-brand-hover">
                 بازگشت به سفارش‌های من
             </a>
 
-            <h1 class="text-xl font-extrabold text-gray-800">
+            <h1 class="text-xl font-extrabold text-fg">
                 سفارش شماره {{ order.id }}
             </h1>
         </div>
@@ -28,11 +28,11 @@
     <main class="max-w-5xl mx-auto px-6 py-10 space-y-6">
 
         <!-- وضعیت سفارش -->
-        <section class="bg-white rounded-2xl shadow-sm p-6">
+        <section class="bg-card rounded-2xl shadow-sm p-6">
             <div class="flex flex-wrap justify-between items-center gap-3 mb-6">
                 <div>
-                    <h2 class="font-extrabold text-gray-800">{{ order.restaurant.name }}</h2>
-                    <p class="text-sm text-gray-400 mt-1">
+                    <h2 class="font-extrabold text-fg">{{ order.restaurant.name }}</h2>
+                    <p class="text-sm text-muted mt-1">
                         ثبت‌شده در {{ order.created_at|date:"Y/m/d - H:i" }}
                     </p>
                 </div>
@@ -44,28 +44,28 @@
                 <ol class="flex items-center gap-2">
                     {% for step in steps %}
                         <li class="flex-1 text-center">
-                            <div class="h-2 rounded-full {% if step.done %}bg-green-500{% else %}bg-gray-200{% endif %}"></div>
-                            <span class="block mt-2 text-xs {% if step.done %}text-green-700 font-bold{% else %}text-gray-400{% endif %}">
+                            <div class="h-2 rounded-full {% if step.done %}bg-brand{% else %}bg-line{% endif %}"></div>
+                            <span class="block mt-2 text-xs {% if step.done %}text-brand-text font-bold{% else %}text-muted{% endif %}">
                                 {{ step.label }}
                             </span>
                         </li>
                     {% endfor %}
                 </ol>
             {% else %}
-                <p class="text-sm text-red-600">این سفارش توسط رستوران لغو شده است.</p>
+                <p class="text-sm text-danger-text">این سفارش توسط رستوران لغو شده است.</p>
             {% endif %}
         </section>
 
         <!-- غذاهای سفارش -->
-        <section class="bg-white rounded-2xl shadow-sm p-6">
-            <h2 class="text-lg font-extrabold text-gray-800 mb-5">غذاهای سفارش</h2>
+        <section class="bg-card rounded-2xl shadow-sm p-6">
+            <h2 class="text-lg font-extrabold text-fg mb-5">غذاهای سفارش</h2>
 
             <div class="space-y-3">
                 {% for item in order_items %}
-                    <div class="flex justify-between items-center text-sm text-gray-700">
+                    <div class="flex justify-between items-center text-sm text-fg">
                         <span>
                             {{ item.food.name }} × {{ item.quantity }}
-                            <span class="text-gray-400">
+                            <span class="text-muted">
                                 ({{ item.price|floatformat:"0g" }} تومان)
                             </span>
                         </span>
@@ -76,24 +76,24 @@
                 {% endfor %}
             </div>
 
-            <div class="border-t border-gray-100 mt-5 pt-4 space-y-2 text-sm">
+            <div class="border-t border-line mt-5 pt-4 space-y-2 text-sm">
                 <div class="flex justify-between">
-                    <span class="text-gray-500">مبلغ سفارش</span>
+                    <span class="text-muted">مبلغ سفارش</span>
                     <span class="font-bold">{{ order.subtotal|floatformat:"0g" }} تومان</span>
                 </div>
 
                 <div class="flex justify-between">
-                    <span class="text-gray-500">
+                    <span class="text-muted">
                         تخفیف{% if order.discount %} ({{ order.discount.code }}){% endif %}
                     </span>
-                    <span class="font-bold text-green-600">
+                    <span class="font-bold text-brand-text">
                         {{ order.discount_amount|floatformat:"0g" }} تومان
                     </span>
                 </div>
 
                 <div class="flex justify-between items-center pt-2">
-                    <span class="font-extrabold text-gray-800">مبلغ نهایی</span>
-                    <span class="text-xl font-extrabold text-green-600">
+                    <span class="font-extrabold text-fg">مبلغ نهایی</span>
+                    <span class="text-xl font-extrabold text-brand-text">
                         {{ order.total_price|floatformat:"0g" }} تومان
                     </span>
                 </div>
@@ -101,9 +101,9 @@
         </section>
 
         <!-- آدرس تحویل -->
-        <section class="bg-white rounded-2xl shadow-sm p-6">
-            <h2 class="text-lg font-extrabold text-gray-800 mb-3">آدرس تحویل</h2>
-            <p class="text-gray-600 whitespace-pre-line">{{ order.delivery_address }}</p>
+        <section class="bg-card rounded-2xl shadow-sm p-6">
+            <h2 class="text-lg font-extrabold text-fg mb-3">آدرس تحویل</h2>
+            <p class="text-muted whitespace-pre-line">{{ order.delivery_address }}</p>
         </section>
 
     </main>
