@@ -12,6 +12,13 @@ logger = logging.getLogger(__name__)
 
 
 class DiscountManager(models.Manager):
+    """
+    Manager مدل Discount.
+
+    دلیل تعریف: قوانین کد تخفیف (فعال بودن، بازه‌ی زمانی، حداقل مبلغ، سقف
+    استفاده) باید در همه‌جا یکسان بررسی شوند. Manager این قوانین را یک‌جا
+    نگه می‌دارد تا هم پنل مدیریت و هم ثبت سفارش مشتری از یک منطق استفاده کنند.
+    """
     def create_code(self, restaurant, code, percentage, start_date, end_date,
                     min_order_amount=0, max_uses=None):
         discount = self.create(

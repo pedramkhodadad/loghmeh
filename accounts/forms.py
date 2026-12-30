@@ -9,6 +9,7 @@ class RegisterForm(UserCreationForm):
         required=True,
         label="ایمیل"
     )
+    role = User.Role.CUSTOMER
 
     class Meta:
         model = User
@@ -16,13 +17,17 @@ class RegisterForm(UserCreationForm):
 
     def save(self, commit=True):
         user = super().save(commit=False)
-        user.role = User.Role.CUSTOMER
+        user.role = self.role
 
         if commit:
             user.save()
 
         return user
 
+class OwnerRegisterForm(RegisterForm):
+    """فرم ثبت‌نام صاحب رستوران؛ فقط نقش حساب فرق دارد."""
+
+    role = User.Role.OWNER
 
 class LoginForm(forms.Form):
     """فرم ورود (مشتری و صاحب رستوران). خود احراز هویت در view انجام می‌شود."""

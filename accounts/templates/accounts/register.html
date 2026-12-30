@@ -3,8 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>ثبت‌نام در لقمه</title>
-    {% include 'partials/theme_head.html' %}
+<title>{% if owner %}ثبت‌نام صاحب رستوران{% else %}ثبت‌نام در لقمه{% endif %}</title>    {% include 'partials/theme_head.html' %}
 </head>
 
 <body class="min-h-screen bg-page text-fg flex items-center justify-center p-4">
@@ -32,11 +31,15 @@
         <div class="bg-card rounded-2xl shadow-lg p-8">
 
             <h2 class="text-2xl font-bold text-fg mb-2">
-                ایجاد حساب کاربری
+                {% if owner %}ثبت‌نام صاحب رستوران{% else %}ایجاد حساب کاربری{% endif %}
             </h2>
 
             <p class="text-sm text-muted mb-6">
-                برای سفارش غذای مورد علاقه‌تان ثبت‌نام کنید.
+                {% if owner %}
+                    برای ثبت رستوران، افزودن منو و دریافت سفارش‌ها ثبت‌نام کنید.
+                {% else %}
+                    برای سفارش غذای مورد علاقه‌تان ثبت‌نام کنید.
+                {% endif %}
             </p>
 
             <form method="POST" class="space-y-4">
@@ -64,12 +67,23 @@
                 </button>
             </form>
 
-            <div class="text-center mt-6 text-sm text-muted">
-                قبلاً ثبت‌نام کرده‌اید؟
-                <a href="{% url 'accounts:login' %}"
-                   class="text-brand-text font-bold hover:text-brand-hover">
-                    وارد شوید
-                </a>
+            <div class="text-center mt-6 text-sm text-muted space-y-3">
+                <p>
+                    قبلاً ثبت‌نام کرده‌اید؟
+                    <a href="{% if owner %}{% url 'accounts:owner_login' %}{% else %}{% url 'accounts:login' %}{% endif %}"
+                       class="text-brand-text font-bold hover:text-brand-hover">
+                        وارد شوید
+                    </a>
+                </p>
+                {% if not owner %}
+                    <p class="pt-3 border-t border-line">
+                        صاحب رستوران هستید؟
+                        <a href="{% url 'accounts:owner_register' %}"
+                           class="text-fg font-bold">
+                            ثبت‌نام صاحب رستوران
+                        </a>
+                    </p>
+                {% endif %}
             </div>
 
         </div>

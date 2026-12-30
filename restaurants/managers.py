@@ -1,22 +1,18 @@
-"""
-Manager های اپ restaurants (Restaurant و Food).
-
-فایل مشترک پدرام و امیرحسین است. برای جلوگیری از conflict در گیت،
-هر نفر متدهای خودش را فقط داخل بخش خودش بنویسد.
-اگر به مدل دیگری نیاز بود، import را داخل خود متد انجام دهید
-(import در بالای فایل باعث circular import می‌شود).
-"""
 import logging
 from django.db import models
-
-def _changed(form):
-    """فقط فیلدهای تغییرکرده‌ی فرم (برای لاگ دقیق‌تر)."""
-    return {name: form.cleaned_data[name] for name in form.changed_data}
 
 logger = logging.getLogger(__name__)
 
 
 class RestaurantManager(models.Manager):
+    """
+    Manager مدل Restaurant.
+
+    دلیل تعریف: کوئری‌های رستوران (فقط فعال‌ها، رستوران‌های یک صاحب، جستجو)
+    در چند view تکرار می‌شدند. با Manager این منطق یک‌جا نوشته می‌شود
+    و view ها فقط نام متد را صدا می‌زنند. ساخت، ویرایش و حذف رستوران هم
+    اینجا انجام می‌شود تا لاگ آن‌ها در یک نقطه ثبت شود.
+    """
     def for_owner(self, user):
         """رستوران‌های یک صاحب، جدیدترین اول."""
         return self.filter(owner=user).order_by('-created_at')
@@ -78,6 +74,13 @@ class RestaurantManager(models.Manager):
 
 
 class FoodManager(models.Manager):
+    """
+    Manager مدل Food.
+
+    دلیل تعریف: مشتری فقط غذاهای موجود را می‌بیند و صاحب رستوران کل منو را
+    مدیریت می‌کند. Manager این دو دید متفاوت را از هم جدا و یک‌جا نگه می‌دارد
+    و عملیات افزودن، ویرایش، حذف و تغییر موجودی را با لاگ انجام می‌دهد.
+    """
     def for_restaurant(self, restaurant):
         """کل منوی یک رستوران (موجود و ناموجود)."""
         return self.filter(restaurant=restaurant)
