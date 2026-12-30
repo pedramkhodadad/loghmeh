@@ -1,0 +1,36 @@
+/* تولید خودکار — شبکهٔ اطمینان: حتی اگر `npm run build` اجرا نشده باشد رنگ‌ها و تم تاریک کار کنند.
+   همان مقادیر Tailwind را دارد؛ بعد از output.css بارگذاری می‌شود. */
+.bg-brand{background-color:var(--color-primary)}
+.bg-brand\/10{background-color:color-mix(in srgb, var(--color-primary) 10%, transparent)}
+.bg-brand\/15{background-color:color-mix(in srgb, var(--color-primary) 15%, transparent)}
+.bg-card{background-color:var(--color-surface)}
+.bg-danger\/10{background-color:color-mix(in srgb, var(--color-error) 10%, transparent)}
+.bg-danger\/15{background-color:color-mix(in srgb, var(--color-error) 15%, transparent)}
+.bg-field{background-color:var(--color-surface-secondary)}
+.bg-ok\/15{background-color:color-mix(in srgb, var(--color-success) 15%, transparent)}
+.bg-page{background-color:var(--color-background)}
+.bg-warn\/15{background-color:color-mix(in srgb, var(--color-warning) 15%, transparent)}
+.border-danger{border-color:var(--color-error)}
+.border-danger\/30{border-color:color-mix(in srgb, var(--color-error) 30%, transparent)}
+.border-line{border-color:var(--color-border)}
+.border-ok{border-color:var(--color-success)}
+.border-warn{border-color:var(--color-warning)}
+.text-brand-text{color:var(--color-primary-text)}
+.text-danger-text{color:var(--color-error-text)}
+.text-fg{color:var(--color-text-primary)}
+.text-muted{color:var(--color-text-secondary)}
+.text-ok-text{color:var(--color-success-text)}
+.text-on-brand{color:var(--color-on-primary)}
+.text-warn-text{color:var(--color-warning-text)}
+.hover\:bg-brand\/20:hover{background-color:color-mix(in srgb, var(--color-primary) 20%, transparent)}
+.hover\:bg-brand-hover:hover{background-color:var(--color-primary-hover)}
+.hover\:bg-line:hover{background-color:var(--color-border)}
+
+.btn{display:inline-block;background-color:var(--color-primary);color:var(--color-on-primary);font-weight:700;padding:.5rem 1rem;border-radius:.5rem;cursor:pointer;transition:background-color .15s}
+.btn:hover{background-color:var(--color-primary-hover)}
+.edit{display:inline-block;background-color:var(--color-secondary);color:var(--color-background);font-weight:700;padding:.5rem 1rem;border-radius:.5rem}
+.delete{display:inline-block;background-color:color-mix(in srgb,var(--color-error) 10%,transparent);color:var(--color-error-text);font-weight:700;padding:.5rem 1rem;border-radius:.5rem}
+.restaurant{background-color:var(--color-surface);border:1px solid var(--color-border);border-radius:.75rem;padding:1.25rem;margin:1rem 0}
+.form-field input:not([type=checkbox]):not([type=file]),.form-field textarea,.form-field select{background-color:var(--color-surface-secondary);color:var(--color-text-primary);border-color:var(--color-border)}
+.errorlist{color:var(--color-error-text)}
+
