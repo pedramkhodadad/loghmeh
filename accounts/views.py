@@ -5,7 +5,7 @@ from django.shortcuts import render, redirect
 from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.decorators.http import require_POST
 
-from .forms import LoginForm, RegisterForm
+from .forms import LoginForm, RegisterForm , OwnerRegisterForm
 from .models import User
 
 logger = logging.getLogger(__name__)
@@ -30,25 +30,41 @@ def _safe_next(request):
     return None
 
 
-def register_view(request):
+def _register(request, *, owner):
+    """منطق مشترک ثبت‌نام. owner=True یعنی ثبت‌نام صاحب رستوران."""
+    form_class = OwnerRegisterForm if owner else RegisterForm
+
     if request.method == "POST":
-        form = RegisterForm(request.POST)
+        form = form_class(request.POST)
 
         if form.is_valid():
             user = form.save()
             auth_login(request, user)
-            logger.info("New customer registered: %r (id=%s)", user.username, user.pk)
+            logger.info(
+                "New %s registered: %r (id=%s)",
+                "owner" if owner else "customer", user.username, user.pk,
+            )
             return redirect(_safe_next(request) or _home_for(user))
 
         logger.info(
-            "Registration failed for %r: invalid fields %s",
-            request.POST.get("username", ""), ",".join(form.errors),
+            "Registration failed for %r (owner page: %s): invalid fields %s",
+            request.POST.get("username", ""), owner, ",".join(form.errors),
         )
     else:
-        form = RegisterForm()
+        form = form_class()
 
-    return render(request, "accounts/register.html", {"form": form})
+    return render(request, "accounts/register.html", {
+        "form": form,
+        "owner": owner,
+    })
 
+
+def register_view(request):
+    return _register(request, owner=False)
+
+
+def owner_register_view(request):
+    return _register(request, owner=True)
 
 def _login(request, *, owner):
     """منطق مشترک ورود. owner=True یعنی صفحه‌ی ورود صاحب رستوران."""
