@@ -5,22 +5,21 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>{{ restaurant.name }} | لقمه</title>
 
-    {% load static %}
-    <link rel="stylesheet" href="{% static 'css/output.css' %}">
+    {% include 'partials/theme_head.html' %}
 </head>
 
-<body class="bg-gray-50 min-h-screen">
+<body class="bg-page text-fg min-h-screen">
 {% include 'partials/messages.html' %}
 <a href="{% url 'orders:cart' %}"
-   class="fixed bottom-6 left-6 z-50 flex items-center gap-3 bg-green-600 hover:bg-green-700 text-white font-bold px-6 py-4 rounded-2xl shadow-lg transition">
+   class="fixed bottom-6 left-6 z-50 flex items-center gap-3 bg-brand hover:bg-brand-hover text-on-brand font-bold px-6 py-4 rounded-2xl shadow-lg transition">
     <span>🛒</span>
     <span>سبد خرید</span>
 </a>
 
-    <header class="bg-white shadow-sm">
+    <header class="bg-card shadow-sm">
         <div class="max-w-6xl mx-auto px-6 py-5">
             <a href="{% url 'restaurants:restaurant_list' %}"
-               class="text-green-600 font-bold">
+               class="text-brand-text font-bold">
                 ← بازگشت به رستوران‌ها
             </a>
         </div>
@@ -28,7 +27,7 @@
 
     <main class="max-w-6xl mx-auto px-6 py-10">
 
-        <div class="bg-white rounded-2xl shadow-sm overflow-hidden mb-10">
+        <div class="bg-card rounded-2xl shadow-sm overflow-hidden mb-10">
 
             {% if restaurant.image %}
                 <img src="{{ restaurant.image.url }}"
@@ -38,32 +37,32 @@
 
             <div class="p-7">
 
-                <h1 class="text-3xl font-extrabold text-gray-800 mb-4">
+                <h1 class="text-3xl font-extrabold text-fg mb-4">
                     {{ restaurant.name }}
                 </h1>
 
-                <p class="text-gray-600 mb-5">
+                <p class="text-muted mb-5">
                     {{ restaurant.description|default:"توضیحاتی ثبت نشده است." }}
                 </p>
 
-                <div class="text-sm text-gray-500 space-y-2">
+                <div class="text-sm text-muted space-y-2">
                     <p>📍 آدرس: {{ restaurant.address }}</p>
                     <p>📞 شماره تماس: {{ restaurant.phone }}</p>
                 </div>
 
                 {% if user.is_authenticated and user == restaurant.owner %}
                     <!-- فقط برای صاحب همین رستوران نمایش داده می‌شود -->
-                    <div class="flex flex-wrap gap-4 mt-6 pt-5 border-t border-gray-100">
+                    <div class="flex flex-wrap gap-4 mt-6 pt-5 border-t border-line">
                         <a href="{% url 'restaurants:restaurant_update' restaurant.pk %}"
-                           class="text-blue-600 font-bold">
+                           class="text-fg font-bold">
                             ویرایش رستوران
                         </a>
                         <a href="{% url 'restaurants:food_list' restaurant.id %}"
-                           class="text-green-600 font-bold">
+                           class="text-brand-text font-bold">
                             مدیریت منوی رستوران
                         </a>
                         <a href="{% url 'restaurants:restaurant_owner_list' %}"
-                           class="text-gray-600 font-bold">
+                           class="text-muted font-bold">
                             رستوران‌های من
                         </a>
                     </div>
@@ -73,7 +72,7 @@
 
         </div>
 
-        <h2 class="text-2xl font-bold text-gray-800 mb-7">
+        <h2 class="text-2xl font-bold text-fg mb-7">
             منوی غذاها
         </h2>
 
@@ -83,15 +82,15 @@
 
                 {% for food in foods %}
 
-                    <div class="bg-white rounded-2xl shadow-sm overflow-hidden">
+                    <div class="bg-card rounded-2xl shadow-sm overflow-hidden">
 
                         {% if food.image %}
                             <img src="{{ food.image.url }}"
                                  alt="{{ food.name }}"
                                  class="w-full h-48 object-cover">
                         {% else %}
-                            <div class="w-full h-48 bg-green-50 flex items-center justify-center">
-                                <span class="text-green-600 font-bold">
+                            <div class="w-full h-48 bg-brand/10 flex items-center justify-center">
+                                <span class="text-brand-text font-bold">
                                     تصویر غذا
                                 </span>
                             </div>
@@ -99,28 +98,28 @@
 
                         <div class="p-5">
 
-                            <h3 class="text-xl font-bold text-gray-800 mb-3">
+                            <h3 class="text-xl font-bold text-fg mb-3">
                                 <a href="{% url 'restaurants:food_detail' restaurant.id food.id %}"
-                                   class="hover:text-green-600 transition">
+                                   class="hover:text-brand-hover transition">
                                     {{ food.name }}
                                 </a>
                             </h3>
 
-                            <p class="text-gray-500 text-sm mb-4">
+                            <p class="text-muted text-sm mb-4">
                                 {{ food.description|default:"توضیحاتی ثبت نشده است." }}
                             </p>
 
                             <div class="flex items-center justify-between">
-                                <span class="text-green-600 font-extrabold">
+                                <span class="text-brand-text font-extrabold">
                                     {{ food.price|floatformat:"0g" }} تومان
                                 </span>
 
                                 {% if food.is_available %}
-                                    <span class="text-xs text-green-600 bg-green-50 px-3 py-1 rounded-full">
+                                    <span class="text-xs text-ok-text bg-ok/10 px-3 py-1 rounded-full">
                                         موجود
                                     </span>
                                 {% else %}
-                                    <span class="text-xs text-red-600 bg-red-50 px-3 py-1 rounded-full">
+                                    <span class="text-xs text-danger-text bg-danger/10 px-3 py-1 rounded-full">
                                         ناموجود
                                     </span>
                                 {% endif %}
@@ -130,7 +129,7 @@
                                 <form method="POST" action="{% url 'orders:cart_add' food.id %}">
                                 {% csrf_token %}
                                 <button type="submit"
-                                        class="w-full mt-5 bg-green-600 hover:bg-green-700 text-white font-bold py-3 rounded-xl transition">
+                                        class="w-full mt-5 bg-brand hover:bg-brand-hover text-on-brand font-bold py-3 rounded-xl transition">
                                     افزودن به سبد خرید
                                 </button>
                                 </form>
@@ -147,8 +146,8 @@
 
         {% else %}
 
-            <div class="bg-white rounded-2xl p-10 text-center shadow-sm">
-                <h3 class="text-lg font-bold text-gray-700">
+            <div class="bg-card rounded-2xl p-10 text-center shadow-sm">
+                <h3 class="text-lg font-bold text-fg">
                     هنوز غذایی برای این رستوران ثبت نشده است.
                 </h3>
             </div>

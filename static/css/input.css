@@ -1,21 +1,67 @@
 @import "tailwindcss";
 
+/*
+ * رنگ‌های معنایی Tailwind → متغیرهای static/css/theme.css
+ * (inline: کلاس‌ها مستقیماً var(--color-...) را می‌خوانند، پس با عوض شدن تم
+ *  بدون Reload تغییر می‌کنند.)
+ *
+ *   کلاس Tailwind        متغیر theme.css
+ *   brand                --color-primary            (رنگ اصلی برند، دکمه‌های CTA)
+ *   brand-hover          --color-primary-hover
+ *   brand-text           --color-primary-text       (نارنجی مناسب «متن»)
+ *   on-brand             --color-on-primary         (متن روی دکمهٔ نارنجی)
+ *   ink                  --color-secondary          (دکمه‌های ثانویه)
+ *   page                 --color-background
+ *   card                 --color-surface
+ *   field                --color-surface-secondary
+ *   fg                   --color-text-primary
+ *   muted                --color-text-secondary
+ *   line                 --color-border
+ *   ok / ok-text         --color-success / --color-success-text
+ *   danger / danger-text --color-error / --color-error-text
+ *   warn / warn-text     --color-warning / --color-warning-text
+ */
+@theme inline {
+  --color-brand: var(--color-primary);
+  --color-brand-hover: var(--color-primary-hover);
+  --color-brand-text: var(--color-primary-text);
+  --color-on-brand: var(--color-on-primary);
+  --color-ink: var(--color-secondary);
+  --color-page: var(--color-background);
+  --color-card: var(--color-surface);
+  --color-field: var(--color-surface-secondary);
+  --color-fg: var(--color-text-primary);
+  --color-muted: var(--color-text-secondary);
+  --color-line: var(--color-border);
+  --color-ok: var(--color-success);
+  --color-ok-text: var(--color-success-text);
+  --color-danger: var(--color-error);
+  --color-danger-text: var(--color-error-text);
+  --color-warn: var(--color-warning);
+  --color-warn-text: var(--color-warning-text);
+}
+
+/* فونت پیش‌فرض (وزیرمتن؛ فایل آن در theme.css تعریف شده است) */
+@theme {
+  --font-sans: "Vazirmatn", Tahoma, "Segoe UI", system-ui, -apple-system, sans-serif;
+}
+
 @layer components {
-  .btn    { @apply inline-block bg-green-600 text-white px-4 py-2 rounded-lg hover:bg-green-700 cursor-pointer; }
-  .edit   { @apply inline-block bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700; }
-  .delete { @apply inline-block bg-red-600 text-white px-4 py-2 rounded-lg hover:bg-red-700; }
-  .restaurant { @apply bg-white border border-gray-200 rounded-xl p-5 my-4; }
+  .btn    { @apply inline-block bg-brand text-on-brand font-bold px-4 py-2 rounded-lg hover:bg-brand-hover cursor-pointer transition; }
+  .edit   { @apply inline-block bg-ink text-page font-bold px-4 py-2 rounded-lg hover:opacity-90 transition; }
+  .delete { @apply inline-block bg-danger/10 text-danger-text font-bold px-4 py-2 rounded-lg hover:bg-danger/20 transition; }
+  .restaurant { @apply bg-card border border-line rounded-xl p-5 my-4; }
   form p input:not([type=checkbox]), form p textarea, form p select {
-    @apply w-full border border-gray-300 rounded-lg px-3 py-2 my-2;
+    @apply w-full border border-line rounded-lg px-3 py-2 my-2;
   }
 
   /* ---- فرم‌های بخش مدیریت (partials/form_fields.html) ---- */
   .form-field input:not([type=checkbox]):not([type=file]),
   .form-field textarea,
   .form-field select {
-    @apply w-full border border-gray-300 rounded-xl px-4 py-3 bg-white outline-none transition focus:border-green-500 focus:ring-2 focus:ring-green-100;
+    @apply w-full border border-line rounded-xl px-4 py-3 bg-field text-fg outline-none transition focus:border-brand focus:ring-2 focus:ring-brand/20;
   }
-  .form-field input[type=checkbox] { @apply w-5 h-5 accent-green-600; }
-  .form-field input[type=file]     { @apply block w-full text-sm text-gray-600; }
-  .errorlist { @apply text-red-600 text-xs mt-1 list-none p-0; }
+  .form-field input[type=checkbox] { @apply w-5 h-5 accent-brand; }
+  .form-field input[type=file]     { @apply block w-full text-sm text-muted; }
+  .errorlist { @apply text-danger-text text-xs mt-1 list-none p-0; }
 }

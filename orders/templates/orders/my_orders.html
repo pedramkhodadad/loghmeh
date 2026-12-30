@@ -5,21 +5,20 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>سفارش‌های من | لقمه</title>
 
-    {% load static %}
-    <link rel="stylesheet" href="{% static 'css/output.css' %}">
+    {% include 'partials/theme_head.html' %}
 </head>
 
-<body class="bg-gray-50 min-h-screen">
+<body class="bg-page text-fg min-h-screen">
 {% include 'partials/messages.html' %}
 
-    <header class="bg-white shadow-sm">
+    <header class="bg-card shadow-sm">
         <div class="max-w-5xl mx-auto px-6 py-5 flex justify-between items-center">
             <a href="{% url 'restaurants:restaurant_list' %}"
-               class="text-green-600 font-bold hover:text-green-700">
+               class="text-brand-text font-bold hover:text-brand-hover">
                 بازگشت به رستوران‌ها
             </a>
 
-            <h1 class="text-xl font-extrabold text-gray-800">
+            <h1 class="text-xl font-extrabold text-fg">
                 سفارش‌های من
             </h1>
         </div>
@@ -33,29 +32,29 @@
 
                 {% for order in orders %}
 
-                    <section class="bg-white rounded-2xl shadow-sm p-6">
+                    <section class="bg-card rounded-2xl shadow-sm p-6">
 
-                        <div class="flex flex-wrap justify-between items-center gap-3 border-b border-gray-100 pb-4 mb-5">
+                        <div class="flex flex-wrap justify-between items-center gap-3 border-b border-line pb-4 mb-5">
 
                             <div>
-                                <h2 class="font-extrabold text-gray-800">
+                                <h2 class="font-extrabold text-fg">
                                     سفارش شماره {{ order.id }}
                                 </h2>
 
-                                <p class="text-sm text-gray-400 mt-1">
+                                <p class="text-sm text-muted mt-1">
                                     {{ order.created_at|date:"Y/m/d - H:i" }}
                                 </p>
                             </div>
 
                             <span class="px-4 py-2 rounded-xl text-sm font-bold
                                 {% if order.status == 'delivered' %}
-                                    bg-green-100 text-green-700
+                                    bg-ok/15 text-ok-text
                                 {% elif order.status == 'cancelled' %}
-                                    bg-red-100 text-red-700
+                                    bg-danger/15 text-danger-text
                                 {% elif order.status == 'sent' %}
-                                    bg-blue-100 text-blue-700
+                                    bg-field text-fg
                                 {% else %}
-                                    bg-yellow-100 text-yellow-700
+                                    bg-warn/15 text-warn-text
                                 {% endif %}">
 
                                 {{ order.get_status_display }}
@@ -65,7 +64,7 @@
                         </div>
 
                         <div class="mb-5">
-                            <h3 class="font-bold text-gray-700 mb-2">
+                            <h3 class="font-bold text-fg mb-2">
                                 {{ order.restaurant.name }}
                             </h3>
 
@@ -73,7 +72,7 @@
 
                                 {% for item in order.items.all %}
 
-                                    <div class="flex justify-between text-sm text-gray-600">
+                                    <div class="flex justify-between text-sm text-muted">
                                         <span>
                                             {{ item.food.name }} × {{ item.quantity }}
                                         </span>
@@ -88,28 +87,28 @@
                             </div>
                         </div>
 
-                        <div class="border-t border-gray-100 pt-4 space-y-2">
+                        <div class="border-t border-line pt-4 space-y-2">
 
                             <div class="flex justify-between text-sm">
-                                <span class="text-gray-500">آدرس تحویل</span>
-                                <span class="text-gray-700 text-left max-w-xs">
+                                <span class="text-muted">آدرس تحویل</span>
+                                <span class="text-fg text-left max-w-xs">
                                     {{ order.delivery_address }}
                                 </span>
                             </div>
 
                             <div class="flex justify-between items-center">
-                                <span class="font-bold text-gray-700">
+                                <span class="font-bold text-fg">
                                     مبلغ نهایی
                                 </span>
 
-                                <span class="font-extrabold text-green-600 text-lg">
+                                <span class="font-extrabold text-brand-text text-lg">
                                     {{ order.total_price|floatformat:"0g" }} تومان
                                 </span>
                             </div>
 
                             <div class="pt-2 text-left">
                                 <a href="{% url 'orders:my_order_detail' order.id %}"
-                                   class="text-green-600 hover:text-green-700 font-bold text-sm">
+                                   class="text-brand-text hover:text-brand-hover font-bold text-sm">
                                     مشاهده جزئیات سفارش ←
                                 </a>
                             </div>
@@ -124,20 +123,20 @@
 
         {% else %}
 
-            <div class="bg-white rounded-2xl shadow-sm p-12 text-center">
+            <div class="bg-card rounded-2xl shadow-sm p-12 text-center">
 
                 <div class="text-5xl mb-5">🛍️</div>
 
-                <h2 class="text-xl font-extrabold text-gray-800 mb-3">
+                <h2 class="text-xl font-extrabold text-fg mb-3">
                     هنوز سفارشی ثبت نکرده‌اید
                 </h2>
 
-                <p class="text-gray-500 mb-6">
+                <p class="text-muted mb-6">
                     بعد از ثبت سفارش، اطلاعات آن را می‌توانید در این قسمت مشاهده کنید.
                 </p>
 
                 <a href="{% url 'restaurants:restaurant_list' %}"
-                   class="inline-block bg-green-600 hover:bg-green-700 text-white font-bold px-7 py-3 rounded-xl transition">
+                   class="inline-block bg-brand hover:bg-brand-hover text-on-brand font-bold px-7 py-3 rounded-xl transition">
                     مشاهده رستوران‌ها
                 </a>
 

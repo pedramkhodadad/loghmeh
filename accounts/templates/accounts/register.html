@@ -4,39 +4,38 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>ثبت‌نام در لقمه</title>
-    {% load static %}
-    <link rel="stylesheet" href="{% static 'css/output.css' %}">
+    {% include 'partials/theme_head.html' %}
 </head>
 
-<body class="min-h-screen bg-gray-50 flex items-center justify-center p-4">
+<body class="min-h-screen bg-page text-fg flex items-center justify-center p-4">
 
     <div class="w-full max-w-md">
 
         <!-- دکمه‌ی بازگشت به صفحه‌ی رستوران‌ها -->
         <div class="mb-6">
             <a href="{% url 'restaurants:restaurant_list' %}"
-               class="inline-flex items-center gap-2 text-sm font-bold text-gray-600 hover:text-green-600 bg-white border border-gray-200 hover:border-green-300 px-4 py-2 rounded-xl transition">
+               class="inline-flex items-center gap-2 text-sm font-bold text-muted hover:text-brand-hover bg-card border border-line hover:border-brand/50 px-4 py-2 rounded-xl transition">
                 <span>→</span>
                 <span>بازگشت به رستوران‌ها</span>
             </a>
         </div>
 
         <div class="text-center mb-8">
-            <h1 class="text-4xl font-extrabold text-green-600 mb-2">
+            <h1 class="text-4xl font-extrabold text-brand-text mb-2">
                 لقمه
             </h1>
-            <p class="text-gray-500">
+            <p class="text-muted">
                 به لقمه خوش آمدید!
             </p>
         </div>
 
-        <div class="bg-white rounded-2xl shadow-lg p-8">
+        <div class="bg-card rounded-2xl shadow-lg p-8">
 
-            <h2 class="text-2xl font-bold text-gray-800 mb-2">
+            <h2 class="text-2xl font-bold text-fg mb-2">
                 ایجاد حساب کاربری
             </h2>
 
-            <p class="text-sm text-gray-500 mb-6">
+            <p class="text-sm text-muted mb-6">
                 برای سفارش غذای مورد علاقه‌تان ثبت‌نام کنید.
             </p>
 
@@ -45,14 +44,14 @@
 
                 {% for field in form %}
                     <div>
-                        <label class="block text-sm font-medium text-gray-700 mb-2">
+                        <label class="block text-sm font-medium text-fg mb-2">
                             {{ field.label }}
                         </label>
 
                         {{ field }}
 
                         {% if field.errors %}
-                            <p class="text-red-500 text-xs mt-1">
+                            <p class="text-danger-text text-xs mt-1">
                                 {{ field.errors }}
                             </p>
                         {% endif %}
@@ -60,15 +59,15 @@
                 {% endfor %}
 
                 <button type="submit"
-                    class="w-full bg-green-600 hover:bg-green-700 text-white font-bold py-3 rounded-xl transition duration-200">
+                    class="w-full bg-brand hover:bg-brand-hover text-on-brand font-bold py-3 rounded-xl transition duration-200">
                     ثبت‌نام
                 </button>
             </form>
 
-            <div class="text-center mt-6 text-sm text-gray-600">
+            <div class="text-center mt-6 text-sm text-muted">
                 قبلاً ثبت‌نام کرده‌اید؟
                 <a href="{% url 'accounts:login' %}"
-                   class="text-green-600 font-bold hover:text-green-700">
+                   class="text-brand-text font-bold hover:text-brand-hover">
                     وارد شوید
                 </a>
             </div>

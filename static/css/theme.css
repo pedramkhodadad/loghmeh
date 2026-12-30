@@ -1,0 +1,228 @@
+/* ==========================================================================
+   Loghmeh — سیستم رنگ و فونت (تنها منبع رنگ‌های پروژه)
+
+   - رنگ‌ها فقط اینجا تعریف می‌شوند؛ قالب‌ها از کلاس‌های معنایی Tailwind
+     (bg-brand، bg-card، text-fg، ...) استفاده می‌کنند که در input.css به
+     همین متغیرها وصل شده‌اند. هیچ رنگ ثابتی در قالب‌ها نباید نوشته شود.
+   - تم با ویژگی data-theme روی <html> تعیین می‌شود: "light" یا "dark".
+     (حالت «سیستم» در theme.js به یکی از این دو تبدیل می‌شود.)
+   ========================================================================== */
+
+/* ---------- فونت فارسی: وزیرمتن (OFL) — self-host، فونت متغیر ۱۰۰ تا ۹۰۰ ---------- */
+@font-face {
+  font-family: "Vazirmatn";
+  src: url("../fonts/Vazirmatn-Variable.woff2") format("woff2");
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}
+
+/* ---------- حالت روز ---------- */
+:root {
+  color-scheme: light;
+
+  /* Brand */
+  --color-primary: #FF6B35;
+  --color-primary-hover: #E85A28;
+  --color-secondary: #202124;
+
+  /* Backgrounds */
+  --color-background: #F5F5F2;
+  --color-surface: #FFFFFF;
+  --color-surface-secondary: #F0F0ED;
+
+  /* Text */
+  --color-text-primary: #202124;
+  --color-text-secondary: #777777;
+
+  /* Borders */
+  --color-border: #E5E5E0;
+
+  /* Status */
+  --color-success: #258653;
+  --color-error: #DC3545;
+  --color-warning: #E5A000;
+
+  /* ----- مقدارهای کمکی برای خوانایی (کنتراست) -----
+     نارنجی و زرد روی پس‌زمینهٔ روشن برای متن کوچک کنتراست کافی ندارند؛
+     برای «متن» از این نسخه‌های تیره‌تر استفاده می‌شود.
+     on-primary: رنگ متن روی دکمه‌های نارنجی (مشکی ذغالی، کنتراست ≈ ۵٫۷). */
+  --color-on-primary: #202124;
+  --color-primary-text: #C4481C;
+  --color-success-text: #1B6E42;
+  --color-error-text: #B02A37;
+  --color-warning-text: #8A5A00;
+}
+
+/* ---------- حالت شب ---------- */
+[data-theme="dark"] {
+  color-scheme: dark;
+
+  /* Brand */
+  --color-primary: #FF784A;
+  --color-primary-hover: #FF8B64;
+  --color-secondary: #F5F5F2;
+
+  /* Backgrounds */
+  --color-background: #171819;
+  --color-surface: #222426;
+  --color-surface-secondary: #303234;
+
+  /* Text */
+  --color-text-primary: #F5F5F2;
+  --color-text-secondary: #A1A1A1;
+
+  /* Borders */
+  --color-border: #383A3C;
+
+  /* Status */
+  --color-success: #3DBB7A;
+  --color-error: #FF5C65;
+  --color-warning: #F2B84B;
+
+  /* در حالت شب رنگ‌های اصلی روی پس‌زمینهٔ تیره خودشان خوانا هستند */
+  --color-on-primary: #171819;
+  --color-primary-text: #FF784A;
+  --color-success-text: #3DBB7A;
+  --color-error-text: #FF5C65;
+  --color-warning-text: #F2B84B;
+}
+
+/* ---------- پایه ---------- */
+@layer base {
+  html {
+    font-family: "Vazirmatn", Tahoma, "Segoe UI", system-ui, -apple-system, sans-serif;
+    font-feature-settings: "kern", "liga";
+    -webkit-text-size-adjust: 100%;
+  }
+
+  body {
+    background-color: var(--color-background);
+    color: var(--color-text-primary);
+    line-height: 1.8;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* فیلدهای فرم در هر دو تم (مرورگر به‌صورت پیش‌فرض سفید می‌گذارد) */
+  input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="hidden"]):not([type="submit"]):not([type="button"]),
+  textarea,
+  select {
+    background-color: var(--color-surface-secondary);
+    color: var(--color-text-primary);
+    border-color: var(--color-border);
+    font-family: inherit;
+  }
+
+  input::placeholder,
+  textarea::placeholder {
+    color: var(--color-text-secondary);
+    opacity: 0.85;
+  }
+
+  button, input, select, textarea { font-family: inherit; }
+
+  ::selection {
+    background-color: var(--color-primary);
+    color: var(--color-on-primary);
+  }
+
+  a:focus-visible, button:focus-visible, input:focus-visible,
+  select:focus-visible, textarea:focus-visible, summary:focus-visible {
+    outline: 2px solid var(--color-primary);
+    outline-offset: 2px;
+  }
+}
+
+/* در حالت شب سایه دیده نمی‌شود؛ کارت‌ها یک حاشیهٔ ظریف می‌گیرند */
+[data-theme="dark"] .bg-card.rounded-2xl:not([class*="border"]),
+[data-theme="dark"] .bg-card.rounded-xl:not([class*="border"]) {
+  border: 1px solid var(--color-border);
+}
+
+/* ---------- تغییر روان تم (فقط لحظهٔ تغییر؛ نه هنگام بارگذاری صفحه) ---------- */
+html.theme-animating,
+html.theme-animating *,
+html.theme-animating *::before,
+html.theme-animating *::after {
+  transition: background-color .3s ease, color .3s ease, border-color .3s ease,
+              fill .3s ease, stroke .3s ease, box-shadow .3s ease !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html.theme-animating,
+  html.theme-animating *,
+  html.theme-animating *::before,
+  html.theme-animating *::after { transition: none !important; }
+}
+
+/* ---------- سوئیچ تم (توسط theme.js در گوشهٔ صفحه ساخته می‌شود) ---------- */
+.theme-switch {
+  position: fixed;
+  bottom: 1.25rem;
+  right: 1.25rem;
+  z-index: 200;
+  font-size: 0.875rem;
+}
+
+.theme-switch__button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  border-radius: 9999px;
+  border: 1px solid var(--color-border);
+  background-color: var(--color-surface);
+  color: var(--color-text-primary);
+  box-shadow: 0 4px 14px rgb(0 0 0 / 0.12);
+  cursor: pointer;
+  transition: transform .15s ease, border-color .15s ease;
+}
+
+.theme-switch__button:hover {
+  border-color: var(--color-primary);
+  transform: translateY(-1px);
+}
+
+.theme-switch__button svg,
+.theme-switch__option svg {
+  width: 1.25rem;
+  height: 1.25rem;
+  flex: none;
+}
+
+.theme-switch__menu {
+  position: absolute;
+  bottom: calc(100% + 0.5rem);
+  right: 0;
+  min-width: 9.5rem;
+  padding: 0.375rem;
+  border-radius: 1rem;
+  border: 1px solid var(--color-border);
+  background-color: var(--color-surface);
+  box-shadow: 0 10px 30px rgb(0 0 0 / 0.18);
+}
+
+.theme-switch__menu[hidden] { display: none; }
+
+.theme-switch__option {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  width: 100%;
+  padding: 0.55rem 0.75rem;
+  border: 0;
+  border-radius: 0.75rem;
+  background: transparent;
+  color: var(--color-text-primary);
+  text-align: right;
+  cursor: pointer;
+}
+
+.theme-switch__option:hover { background-color: var(--color-surface-secondary); }
+
+.theme-switch__option[aria-checked="true"] {
+  background-color: var(--color-surface-secondary);
+  color: var(--color-primary-text);
+  font-weight: 700;
+}

@@ -5,45 +5,45 @@
 
 {% block content %}
 
-<a href="{% url 'orders:restaurant_order_list' %}" class="text-green-600 font-bold">
+<a href="{% url 'orders:restaurant_order_list' %}" class="text-brand-text font-bold">
     ← بازگشت به سفارش‌ها
 </a>
 
 <div class="flex flex-wrap items-center justify-between gap-4 my-6">
     <div>
-        <h2 class="text-2xl font-bold text-gray-800">سفارش شماره {{ order.id }}</h2>
-        <p class="text-gray-500 mt-1">{{ order.created_at|date:"Y/m/d - H:i" }}</p>
+        <h2 class="text-2xl font-bold text-fg">سفارش شماره {{ order.id }}</h2>
+        <p class="text-muted mt-1">{{ order.created_at|date:"Y/m/d - H:i" }}</p>
     </div>
     {% include 'partials/order_status.html' %}
 </div>
 
 <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
 
-    <section class="bg-white rounded-2xl shadow-sm p-6">
-        <h3 class="text-lg font-extrabold text-gray-800 mb-4">اطلاعات مشتری</h3>
+    <section class="bg-card rounded-2xl shadow-sm p-6">
+        <h3 class="text-lg font-extrabold text-fg mb-4">اطلاعات مشتری</h3>
         <div class="space-y-3 text-sm">
-            <p><span class="text-gray-500">نام:</span> {{ order.customer.get_full_name|default:order.customer.username }}</p>
-            <p><span class="text-gray-500">نام کاربری:</span> {{ order.customer.username }}</p>
-            <p><span class="text-gray-500">ایمیل:</span> {{ order.customer.email }}</p>
+            <p><span class="text-muted">نام:</span> {{ order.customer.get_full_name|default:order.customer.username }}</p>
+            <p><span class="text-muted">نام کاربری:</span> {{ order.customer.username }}</p>
+            <p><span class="text-muted">ایمیل:</span> {{ order.customer.email }}</p>
         </div>
     </section>
 
-    <section class="bg-white rounded-2xl shadow-sm p-6">
-        <h3 class="text-lg font-extrabold text-gray-800 mb-4">اطلاعات سفارش</h3>
+    <section class="bg-card rounded-2xl shadow-sm p-6">
+        <h3 class="text-lg font-extrabold text-fg mb-4">اطلاعات سفارش</h3>
         <div class="space-y-3 text-sm">
-            <p><span class="text-gray-500">رستوران:</span> {{ order.restaurant.name }}</p>
-            <p><span class="text-gray-500">آدرس تحویل:</span> {{ order.delivery_address }}</p>
+            <p><span class="text-muted">رستوران:</span> {{ order.restaurant.name }}</p>
+            <p><span class="text-muted">آدرس تحویل:</span> {{ order.delivery_address }}</p>
         </div>
     </section>
 
 </div>
 
-<section class="bg-white rounded-2xl shadow-sm p-6 mb-6">
-    <h3 class="text-lg font-extrabold text-gray-800 mb-4">غذاهای سفارش‌داده‌شده</h3>
+<section class="bg-card rounded-2xl shadow-sm p-6 mb-6">
+    <h3 class="text-lg font-extrabold text-fg mb-4">غذاهای سفارش‌داده‌شده</h3>
 
     <div class="overflow-x-auto">
         <table class="w-full text-right">
-            <thead class="text-sm text-gray-500 border-b border-gray-100">
+            <thead class="text-sm text-muted border-b border-line">
                 <tr>
                     <th class="py-3">نام غذا</th>
                     <th class="py-3">تعداد</th>
@@ -53,71 +53,71 @@
             </thead>
             <tbody>
                 {% for item in order_items %}
-                    <tr class="border-b border-gray-50">
-                        <td class="py-3 font-medium text-gray-800">{{ item.food.name }}</td>
+                    <tr class="border-b border-line">
+                        <td class="py-3 font-medium text-fg">{{ item.food.name }}</td>
                         <td class="py-3">{{ item.quantity }}</td>
                         <td class="py-3">{{ item.price|floatformat:"0g" }}</td>
                         <td class="py-3 font-bold">{{ item.price|multiply:item.quantity|floatformat:"0g" }}</td>
                     </tr>
                 {% empty %}
-                    <tr><td colspan="4" class="py-6 text-center text-gray-500">هیچ غذایی در این سفارش ثبت نشده است.</td></tr>
+                    <tr><td colspan="4" class="py-6 text-center text-muted">هیچ غذایی در این سفارش ثبت نشده است.</td></tr>
                 {% endfor %}
             </tbody>
         </table>
     </div>
 
-    <div class="border-t border-gray-100 mt-4 pt-4 space-y-2 text-sm">
+    <div class="border-t border-line mt-4 pt-4 space-y-2 text-sm">
         <div class="flex justify-between">
-            <span class="text-gray-500">مبلغ سفارش</span>
+            <span class="text-muted">مبلغ سفارش</span>
             <span class="font-bold">{{ order.subtotal|floatformat:"0g" }} تومان</span>
         </div>
         <div class="flex justify-between">
-            <span class="text-gray-500">
+            <span class="text-muted">
                 تخفیف{% if order.discount %} ({{ order.discount.code }} - {{ order.discount.percentage }}٪){% endif %}
             </span>
-            <span class="font-bold text-green-600">{{ order.discount_amount|floatformat:"0g" }} تومان</span>
+            <span class="font-bold text-brand-text">{{ order.discount_amount|floatformat:"0g" }} تومان</span>
         </div>
-        <div class="flex justify-between items-center pt-3 border-t border-gray-100">
-            <span class="font-extrabold text-gray-800">مبلغ نهایی</span>
-            <span class="text-xl font-extrabold text-green-600">{{ order.total_price|floatformat:"0g" }} تومان</span>
+        <div class="flex justify-between items-center pt-3 border-t border-line">
+            <span class="font-extrabold text-fg">مبلغ نهایی</span>
+            <span class="text-xl font-extrabold text-brand-text">{{ order.total_price|floatformat:"0g" }} تومان</span>
         </div>
     </div>
 </section>
 
-<section class="bg-white rounded-2xl shadow-sm p-6">
-    <h3 class="text-lg font-extrabold text-gray-800 mb-4">مدیریت سفارش</h3>
+<section class="bg-card rounded-2xl shadow-sm p-6">
+    <h3 class="text-lg font-extrabold text-fg mb-4">مدیریت سفارش</h3>
 
     {% if order.status == 'pending' %}
         <div class="flex flex-wrap gap-3">
             <form method="POST" action="{% url 'orders:restaurant_order_approve' order.id %}">
                 {% csrf_token %}
-                <button type="submit" class="bg-green-600 hover:bg-green-700 text-white font-bold px-7 py-3 rounded-xl transition">تأیید سفارش</button>
+                <button type="submit" class="bg-brand hover:bg-brand-hover text-on-brand font-bold px-7 py-3 rounded-xl transition">تأیید سفارش</button>
             </form>
             <form method="POST" action="{% url 'orders:restaurant_order_cancel' order.id %}">
                 {% csrf_token %}
-                <button type="submit" class="bg-red-50 hover:bg-red-100 text-red-600 font-bold px-7 py-3 rounded-xl transition">لغو سفارش</button>
+                <button type="submit" class="bg-danger/10 hover:bg-danger/20 text-danger-text font-bold px-7 py-3 rounded-xl transition">لغو سفارش</button>
             </form>
         </div>
 
     {% elif order.status == 'preparing' %}
-        <p class="text-gray-600 mb-4">سفارش در حال آماده‌سازی است.</p>
+        <p class="text-muted mb-4">سفارش در حال آماده‌سازی است.</p>
         <form method="POST" action="{% url 'orders:restaurant_order_send' order.id %}">
             {% csrf_token %}
-            <button type="submit" class="bg-blue-600 hover:bg-blue-700 text-white font-bold px-7 py-3 rounded-xl transition">تحویل به پیک و ارسال سفارش</button>
+            <button type="submit" class="bg-ink text-page hover:opacity-90 font-bold px-7 py-3 rounded-xl transition">تحویل به پیک و ارسال سفارش</button>
         </form>
 
     {% elif order.status == 'sent' %}
-        <p class="text-gray-600 mb-4">سفارش ارسال شده است.</p>
+        <p class="text-muted mb-4">سفارش ارسال شده است.</p>
         <form method="POST" action="{% url 'orders:restaurant_order_deliver' order.id %}">
             {% csrf_token %}
-            <button type="submit" class="bg-green-600 hover:bg-green-700 text-white font-bold px-7 py-3 rounded-xl transition">ثبت تحویل سفارش</button>
+            <button type="submit" class="bg-brand hover:bg-brand-hover text-on-brand font-bold px-7 py-3 rounded-xl transition">ثبت تحویل سفارش</button>
         </form>
 
     {% elif order.status == 'delivered' %}
-        <p class="text-green-700">این سفارش با موفقیت تحویل مشتری شده است.</p>
+        <p class="text-ok-text">این سفارش با موفقیت تحویل مشتری شده است.</p>
 
     {% elif order.status == 'cancelled' %}
-        <p class="text-red-600">این سفارش لغو شده است.</p>
+        <p class="text-danger-text">این سفارش لغو شده است.</p>
     {% endif %}
 </section>
 

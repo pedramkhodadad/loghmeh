@@ -6,14 +6,14 @@
 
 <div class="max-w-2xl mx-auto">
 
-    <a href="{% url 'discounts:discount_list' %}" class="text-green-600 font-bold">
+    <a href="{% url 'discounts:discount_list' %}" class="text-brand-text font-bold">
         ← بازگشت به تخفیف‌ها
     </a>
 
-    <div class="bg-white rounded-2xl shadow-sm p-7 mt-6">
+    <div class="bg-card rounded-2xl shadow-sm p-7 mt-6">
 
-        <h2 class="text-2xl font-extrabold text-gray-800 mb-1">{{ title }}</h2>
-        <p class="text-gray-500 mb-6">اطلاعات تخفیف موردنظر را وارد کنید.</p>
+        <h2 class="text-2xl font-extrabold text-fg mb-1">{{ title }}</h2>
+        <p class="text-muted mb-6">اطلاعات تخفیف موردنظر را وارد کنید.</p>
 
         <form method="POST">
             {% csrf_token %}
@@ -22,11 +22,11 @@
 
             <div class="flex flex-wrap gap-3 mt-8">
                 <button type="submit"
-                        class="bg-green-600 hover:bg-green-700 text-white font-bold px-8 py-3 rounded-xl transition">
+                        class="bg-brand hover:bg-brand-hover text-on-brand font-bold px-8 py-3 rounded-xl transition">
                     {% if form.instance.pk %}ذخیره تغییرات{% else %}ثبت تخفیف{% endif %}
                 </button>
                 <a href="{% url 'discounts:discount_list' %}"
-                   class="bg-gray-100 hover:bg-gray-200 text-gray-700 font-bold px-8 py-3 rounded-xl transition">
+                   class="bg-field hover:bg-line text-fg font-bold px-8 py-3 rounded-xl transition">
                     انصراف
                 </a>
             </div>
