@@ -35,6 +35,10 @@ class DiscountManager(models.Manager):
             restaurant.owner, discount.code, percentage, restaurant.pk,
         )
         return discount
+    
+    def for_restaurant(self, restaurant):
+        """همه‌ی کدهای یک رستوران، جدیدترین اول."""
+        return self.filter(restaurant=restaurant).order_by('-start_date')
 
     def active_codes(self, restaurant=None):
         """کدهای فعال که الان در بازه زمانی معتبرند."""
