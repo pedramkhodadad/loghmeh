@@ -4,7 +4,7 @@ Manager های اپ discounts (Discount).
 فایل مشترک پدرام و امیرحسین است؛ هر نفر فقط در بخش خودش بنویسد.
 """
 import logging
-
+from decimal import Decimal , ROUND_HALF_UP
 from django.db import models
 from django.utils import timezone
 
@@ -77,9 +77,7 @@ class DiscountManager(models.Manager):
         )
         return discount
 
-    # ------------------------------------------------------------------
-    # بخش پدرام (سمت مشتری): اعتبارسنجی و مصرف کد تخفیف هنگام تسویه حساب
-    # ------------------------------------------------------------------
+    
     def validate_code(self, restaurant, code, total_price, lock=False):
         """
         کد تخفیف را برای یک رستوران و مبلغ سبد بررسی می‌کند.
@@ -120,10 +118,17 @@ class DiscountManager(models.Manager):
             logger.info("Discount '%s' rejected: usage limit reached", discount.code)
             return None, 0, "ظرفیت استفاده از این کد تخفیف تمام شده است."
 
-        amount = total_price * discount.percentage / 100
+        amount = (total_price * discount.percentage / 100).quantize(Decimal("1"), rounding = ROUND_HALF_UP)
         return discount, amount, None
 
     def consume(self, discount):
         """یک بار استفاده از کد را ثبت می‌کند (به‌صورت اتمیک با F)."""
         self.filter(pk=discount.pk).update(used_count=models.F("used_count") + 1)
         logger.info("Discount #%s '%s' used once", discount.pk, discount.code)
+
+    def restore_use(self, discount):
+        """یک بار استفاده را برمی‌گرداند (مثلاً بعد از لغو سفارش)."""
+        self.filter(pk=discount.pk, used_count__gt=0).update(
+            used_count=models.F("used_count") - 1
+        )
+        logger.info("Discount #%s '%s' use restored", discount.pk, discount.code)

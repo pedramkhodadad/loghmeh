@@ -65,8 +65,13 @@ class OrderManager(models.Manager):
             )
             return False
 
-        order.status = new_status
-        order.save(update_fields=['status'])
+        with transaction.atomic():
+            order.status = new_status
+            order.save(update_fields=['status'])
+            if new_status == "cancelled" and order.discount_id:
+                from discounts.models import Discount 
+                Discount.objects.restore_use(order.discount)
+
         logger.info(
             "User %s changed order #%s status: %s -> %s",
             who, order.pk, old_status, new_status,
