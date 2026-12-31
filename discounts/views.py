@@ -1,9 +1,5 @@
-
-from functools import wraps
 from restaurants.active import get_active_restaurant
 from django.contrib import messages
-from django.contrib.auth.decorators import login_required
-from django.http import HttpResponseForbidden
 from django.shortcuts import render, redirect, get_object_or_404
 from django.views.decorators.http import require_POST
 from accounts.decorators import owner_required
@@ -23,17 +19,9 @@ def discount_list(request):
     if restaurant is None:
         discounts = Discount.objects.none()
     else:
-        discounts = Discount.objects.filter(
-            restaurant=restaurant
-        ).order_by('-start_date')
+        discounts = Discount.objects.for_restaurant(restaurant)
 
-    return render(
-        request,
-        'discounts/discount_list.html',
-        {
-            'discounts': discounts
-        }
-    )
+    return render(request,'discounts/discount_list.html',{'discounts': discounts})
 
 
 @owner_required
