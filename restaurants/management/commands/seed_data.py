@@ -263,6 +263,7 @@ class Command(BaseCommand):
             user.email = email
             user.first_name, user.last_name = first, last
             user.role = role
+            user.is_email_verified = True
             for k, v in extra.items():
                 setattr(user, k, v)
             user.set_password(PASSWORD)
