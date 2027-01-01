@@ -8,7 +8,7 @@ class CustomUserAdmin(UserAdmin):
 
     fieldsets = UserAdmin.fieldsets + (
         ("اطلاعات تکمیلی", {
-            "fields": ("role",)
+            "fields": ("role", "is_email_varified")
         }),
     )
 
@@ -18,4 +18,5 @@ class CustomUserAdmin(UserAdmin):
         "role",
         "is_staff",
         "is_active",
+        "is_email_varified",
     )

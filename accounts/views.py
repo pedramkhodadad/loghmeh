@@ -1,15 +1,42 @@
 import logging
+import time
 
+from django.contrib import messages
 from django.contrib.auth import authenticate, login as auth_login, logout
 from django.shortcuts import render, redirect
 from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.decorators.http import require_POST
 
-from .forms import LoginForm, RegisterForm , OwnerRegisterForm
+from .emails import send_verification_email, user_from_token
+from .forms import LoginForm, RegisterForm, OwnerRegisterForm
 from .models import User
 
 logger = logging.getLogger(__name__)
 
+PENDING_SESSION_KEY = "pending_verification_user_id"
+LAST_SENT_SESSION_KEY = "verification_last_sent"
+RESEND_COOLDOWN_SECONDS = 60
+
+
+def _mask_email(email):
+    name, _, domain = email.partition("@")
+    return f"{name[:2]}***@{domain}"
+
+
+def _send_verification(request, user):
+    """ایمیل تأیید می‌فرستد و کاربر را برای صفحه‌ی «بررسی ایمیل» در Session نگه می‌دارد."""
+    request.session[PENDING_SESSION_KEY] = user.pk
+    sent = send_verification_email(request, user)
+    if sent:
+        request.session[LAST_SENT_SESSION_KEY] = time.time()
+    return sent
+
+
+def _pending_user(request):
+    user_id = request.session.get(PENDING_SESSION_KEY)
+    if not user_id:
+        return None
+    return User.objects.filter(pk=user_id, is_email_verified=False).first()
 
 def _home_for(user):
     """صفحه‌ی پیش‌فرض بعد از ورود، بر اساس نقش کاربر."""
@@ -39,13 +66,16 @@ def _register(request, *, owner):
 
         if form.is_valid():
             user = form.save()
-            auth_login(request, user)
             logger.info(
                 "New %s registered: %r (id=%s)",
                 "owner" if owner else "customer", user.username, user.pk,
             )
-            return redirect(_safe_next(request) or _home_for(user))
-
+            if not _send_verification(request, user):
+                messages.error(
+                    request,
+                    "ارسال ایمیل تأیید با مشکل روبه‌رو شد. چند لحظه‌ی دیگر دوباره تلاش کنید.",
+                )
+            return redirect("accounts:verify_sent")
         logger.info(
             "Registration failed for %r (owner page: %s): invalid fields %s",
             request.POST.get("username", ""), owner, ",".join(form.errors),
@@ -102,6 +132,12 @@ def _login(request, *, owner):
                         "Owner %r tried the customer login page", user.username
                     )
                     error = "این حساب متعلق به صاحب رستوران است. از «ورود صاحب رستوران» وارد شوید."
+                elif not user.is_email_verified:
+                    logger.info(
+                        "Login blocked for %r: email not verified", user.username
+                    )
+                    request.session[PENDING_SESSION_KEY] = user.pk
+                    return redirect("accounts:verify_sent")
                 else:
                     auth_login(request, user)
                     logger.info(
@@ -130,3 +166,55 @@ def logout_view(request):
         logger.info("User %r logged out", request.user.username)
     logout(request)
     return redirect("restaurants:restaurant_list")
+
+def verify_sent_view(request):
+    """صفحه‌ی «ایمیل خود را بررسی کنید»؛ فقط برای کاربری که منتظر تأیید است."""
+    user = _pending_user(request)
+    if user is None:
+        return redirect("accounts:login")
+
+    return render(request, "accounts/verify_sent.html", {
+        "masked_email": _mask_email(user.email),
+    })
+
+
+@require_POST
+def resend_verification_view(request):
+    user = _pending_user(request)
+    if user is None:
+        return redirect("accounts:login")
+
+    elapsed = time.time() - request.session.get(LAST_SENT_SESSION_KEY, 0)
+    if elapsed < RESEND_COOLDOWN_SECONDS:
+        wait = int(RESEND_COOLDOWN_SECONDS - elapsed) + 1
+        messages.warning(request, f"لطفاً {wait} ثانیه‌ی دیگر دوباره تلاش کنید.")
+    elif _send_verification(request, user):
+        messages.success(request, "ایمیل تأیید دوباره ارسال شد.")
+    else:
+        messages.error(request, "ارسال ایمیل با مشکل روبه‌رو شد.")
+
+    return redirect("accounts:verify_sent")
+
+
+def verify_email_view(request, token):
+    user = user_from_token(token)
+
+    if user is None:
+        logger.warning("Invalid or expired email verification token used")
+        return render(
+            request, "accounts/verify_result.html", {"success": False}, status=400
+        )
+
+    if not user.is_email_verified:
+        user.is_email_verified = True
+        user.save(update_fields=["is_email_verified"])
+        logger.info("User %r verified their email", user.username)
+
+    request.session.pop(PENDING_SESSION_KEY, None)
+    login_url = (
+        "accounts:owner_login" if user.role == User.Role.OWNER else "accounts:login"
+    )
+    return render(request, "accounts/verify_result.html", {
+        "success": True,
+        "login_url": login_url,
+    })
